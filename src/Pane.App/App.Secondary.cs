@@ -91,7 +91,7 @@ public sealed partial class App
     // 超级面板：自动翻译 / 翻译结果按 Tab 到翻译窗口；「问 AI」打开对话窗口并带上选中文字；选中文件时「批量重命名」
     void WireSuper(SuperView super){super.OpenTranslate+=text=>ShowTranslate(text);super.OpenChat+=text=>ShowChatDraft(text);super.OpenRename+=files=>ShowRename(files,0);
         // 常用面板的小工具和「添加」（148）
-        super.OpenTool+=id=>{switch(id){case "clipboard":Command("show-clipboard");break;case "launcher":Command("show-launcher");break;case "memo":ShowMemo(null,true);break;case "files":ShowFiles("",null);break;case "settings":OpenSettings("superpanel");break;}};}
+        super.OpenTool+=id=>{switch(id){case "clipboard":Command("show-clipboard");break;case "launcher":Command("show-launcher");break;case "memo":ShowMemo(null,true);break;case "files":ShowFiles("",null);break;case "settings":OpenSettings("superpanel");break;case "screenshot":Screenshot?.Request(ScreenshotSource.SuperPanel);break;}};}
 
     /// <param name="at">新建窗口时放到这里（物理像素，玻璃左上角），代替上次记下的位置（分词：剪贴板原来的位置、鼠标附近）。</param>
     void Present(SecondaryId id,string name,Func<Microsoft.UI.Xaml.Controls.UserControl> make,Action<IPanelView> open,(int X,int Y)? at=null)
@@ -141,6 +141,7 @@ public sealed partial class App
             case "launcher":Command("show-launcher");break;   /* 带上 PANE_DESIGN_QUERY 看启动器结果 */
             case "memo":DesignMemo(q=="new");break;   /* 备忘录（123）：隔离数据目录里先放几条样例；QUERY=new 看新建一条 */
             case "translate":ShowTranslate(q??"Glassmorphism relies on background blur, translucency and a subtle highlight border.");break;
+            case "screenshot":DesignScreenshot();break;   /* 截图（165）：PANE_DESIGN_SCREENSHOT 选状态，见 App.ScreenshotDesign.cs */
             case "tray":{var m=GlassPanel.MonitorFromPoint(new GlassPanel.Point(),1);var info=new GlassPanel.MonitorInfo{Size=System.Runtime.InteropServices.Marshal.SizeOf<GlassPanel.MonitorInfo>()};GlassPanel.GetMonitorInfoW(m,ref info);ShowTrayMenu($"{info.Monitor.Right-140},{info.Monitor.Bottom-24}");break;}/* 演示：模拟任务栏右下角的托盘图标 */
             case "folder-jump":/* 演示：屏幕中间偏左上，像对话框文件名框的左下角 */
             {

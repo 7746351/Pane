@@ -1,9 +1,43 @@
 using Pane.Services;
+using Pane.Hosting;
 using System.Diagnostics;
 static class FontTests
 {
+    internal static int CheckFallback()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            const string local = "MiSans VF, MiSans, ";
+            const string uri = "ms-appx:///Assets/Fonts/MiSans-Subset.ttf#MiSans VF, ";
+            const string hans = "Microsoft YaHei UI";
+            const string hant = "Microsoft JhengHei UI";
+            int checks = 0;
+            void Check(string language, string? chosen, string prefix)
+            {
+                var families = FontFamilies.Create(language, chosen, directory.FullName);
+                var ui = prefix + ", Segoe UI Variable Text";
+                if (families.Ui != ui || families.Display != prefix + ", Segoe UI Variable Display" ||
+                    families.Mono != "Cascadia Mono, Consolas, " + ui)
+                    throw new Exception($"字体回落顺序错误 {language} / {chosen} / {families}");
+                checks += 3;
+            }
+            Check("zh-Hans", null, local + hans);
+            var file = Path.Combine(directory.FullName, FontFamilies.BundledFile);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllBytes(file, []);
+            Check("zh-Hans", "", local + uri + hans);
+            Check("zh-Hant", null, hant);
+            Check("zh-Hans", "Example", "Example, " + hans);
+            Check("zh-Hant", "Example", "Example, " + hant);
+            return checks;
+        }
+        finally { directory.Delete(true); }
+    }
+
     public static async Task Run()
     {
+        Console.WriteLine($"PASS font fallback assertions={CheckFallback()}");
         using var process = Process.GetCurrentProcess();
         GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
         process.Refresh(); long privateBefore = process.PrivateMemorySize64, managedBefore = GC.GetTotalMemory(true);

@@ -101,6 +101,7 @@ static partial class Program
         await SwitchTests();
         await PersistenceTests();
         await FileThumbnailTests();
+        await ImageFileTests();
         PasteTests();
         await Capture080Tests();
         Console.WriteLine($"PASS clipboard assertions={checks};systemClipboardRead=0;systemClipboardWrite=0;listenerStopped=1");

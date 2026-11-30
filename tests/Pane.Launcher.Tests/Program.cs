@@ -85,6 +85,7 @@ static partial class Program
         await OriginalCalculationTests(service,fake);
         await OriginalAiTests(service);
         await OriginalCommandTests(service,fake);
+        await ScreenshotCommandTests();
         Check((await service.SearchAsync("剪贴板",default)).Items.Any(i=>i.Id=="command:clipboard"),"clipboard command enabled");
         store.Save(store.Current with{Clipboard=store.Current.Clipboard with{Enabled=false}});
         Check(!(await service.SearchAsync("剪贴板",default)).Items.Any(i=>i.Id=="command:clipboard"),"clipboard command disabled immediately");

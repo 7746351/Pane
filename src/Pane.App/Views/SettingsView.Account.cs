@@ -522,7 +522,7 @@ public sealed partial class SettingsView
             rows.Add(Row(Strings.Settings_Account_Trial, Strings.Settings_Account_TrialDescription,
                 AcPrimary(Strings.Settings_Account_TrialGet, () => _ = AcRun("trial", t => account.ClaimTrialAsync(t), null, Strings.Settings_Account_TrialDone))));
         if (s.Quota is { } q)
-            rows.Add(Row(Strings.Settings_Account_Traffic, string.Format(Strings.Settings_Account_TrafficDescription, q.ResetsAt.ToLocalTime().ToString("M 月 d 日")), AcMeter(q.UsedBytes, q.LimitBytes)));
+            rows.Add(Row(Strings.Settings_Account_Traffic, string.Format(Strings.Settings_Account_TrafficDescription, q.ResetsAt.ToLocalTime().ToString("M月d日")), AcMeter(q.UsedBytes, q.LimitBytes)));
         if (s.Storage is { } st)
             rows.Add(Row(Strings.Settings_Account_Storage, Strings.Settings_Account_StorageDescription, AcMeter(st.UsedBytes, st.LimitBytes)));
         // 会员 QQ 群：没配群号整行不出；不是正式会员只说明

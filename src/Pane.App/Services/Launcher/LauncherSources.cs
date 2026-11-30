@@ -104,12 +104,25 @@ internal sealed class NoteSource(Func<INoteStore?> notes) : LauncherSource(Launc
     }
     public override Task ExecuteAsync(LauncherItem item,SourceContext c,CancellationToken token) => Task.CompletedTask;
 }
-internal sealed class CommandSource(ILauncherExecutor executor, Func<bool>? memoEnabled=null):EntrySource(LauncherGroups.Commands,4,"command:")
+internal sealed class CommandSource(ILauncherExecutor executor, Func<bool>? memoEnabled=null, Func<bool>? screenshotEnabled=null):EntrySource(LauncherGroups.Commands,4,"command:")
 {
-    static readonly SearchEntry Memo=new("command:memo",LauncherItemKind.Command,new PinyinTable().Create("备忘录"),"Pane","note");
-    static readonly SearchEntry Rename=new("rename",LauncherItemKind.Command,new PinyinTable().CreateLocalized(Strings.Launcher_CommandRename, Strings.Simplified(nameof(Strings.Launcher_CommandRename))),Strings.Launcher_CommandSubtitle,"pencil");
-    static readonly SearchName EnglishRename=new("rename","rename".Select((c,i)=>new NameToken(i,1,[c.ToString()],[c.ToString()])).ToArray());
-    protected override SearchEntry[] Entries(SourceContext c)=>[..c.Snapshot.Commands.Where(e=>e.Id!="rename").Select(LocalizeCommand),Rename,..(memoEnabled?.Invoke()==true ? new[]{Memo} : [])];
+    static readonly SearchEntry Memo, Rename, Screenshot;
+    static readonly SearchName EnglishRename, EnglishScreenshot;
+    static CommandSource()
+    {
+        var table = new PinyinTable();
+        Memo = new("command:memo", LauncherItemKind.Command, table.Create("备忘录"), "Pane", "note");
+        Rename = new("rename", LauncherItemKind.Command, table.CreateLocalized(Strings.Launcher_CommandRename,
+            Strings.Simplified(nameof(Strings.Launcher_CommandRename))), Strings.Launcher_CommandSubtitle, "pencil");
+        Screenshot = new("screenshot", LauncherItemKind.Command, table.CreateLocalized(Strings.Screenshot_Title,
+            Strings.Simplified(nameof(Strings.Screenshot_Title))), "Pane", "scissors");
+        EnglishRename = table.Create("rename");
+        EnglishScreenshot = table.Create("screenshot");
+    }
+    protected override SearchEntry[] Entries(SourceContext c) => [
+        ..c.Snapshot.Commands.Where(e => e.Id != "rename").Select(LocalizeCommand), Rename,
+        ..(memoEnabled?.Invoke() == true ? new[] { Memo } : []),
+        ..(screenshotEnabled?.Invoke() == true ? new[] { Screenshot } : [])];
     static SearchEntry LocalizeCommand(SearchEntry entry)
     {
         string title = entry.Id switch
@@ -125,7 +138,12 @@ internal sealed class CommandSource(ILauncherExecutor executor, Func<bool>? memo
         };
         return entry with { Name = entry.Name.WithDisplayName(title), Subtitle = entry.Id is "command:clipboard" or "command:settings" ? "Pane" : Strings.Launcher_CommandSubtitle };
     }
-    protected override NameMatch? Match(SearchEntry entry,string query)=>base.Match(entry,query)??(entry.Id=="rename"&&EnglishRename.Match(query) is {} alias?alias with{Spans=[]}:null);
+    protected override NameMatch? Match(SearchEntry entry, string query)
+    {
+        if (base.Match(entry, query) is {} title) return title;
+        var english = entry.Id switch { "rename" => EnglishRename, "screenshot" => EnglishScreenshot, _ => null };
+        return english?.Match(query) is {} alias ? alias with { Spans = [] } : null;
+    }
     // TODO(design): 关机、重启由 LauncherView 在调用 ExecuteAsync 前确认（沿用 013）。
     public override Task ExecuteAsync(LauncherItem item,SourceContext c,CancellationToken token)=>executor.CommandAsync(item.Id[8..],token);
 }

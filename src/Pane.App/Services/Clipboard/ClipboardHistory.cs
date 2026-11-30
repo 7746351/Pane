@@ -10,7 +10,7 @@ namespace Pane.Services.Clipboard;
 
 internal sealed record ClipboardContent(string? Text=null, string[]? Files=null, byte[]? Png=null,
     string Program="", string Source="", string? Icon=null, bool Exclude=false,
-    int? History=null, int? Cloud=null, bool Own=false, RichFormats? Formats=null);
+    int? History=null, int? Cloud=null, bool Own=false, RichFormats? Formats=null, bool Screenshot=false);
 internal interface IClipboardSource : IDisposable
 {
     event Action<ClipboardContent>? Captured;
@@ -138,7 +138,7 @@ internal sealed partial class ClipboardHistory:IClipboardHistory,IDisposable
                 var latest=entries.MaxBy(e=>e.Entry.CopiedAt);
                 var formatId=fingerprint.StartsWith("t:",StringComparison.Ordinal)?content.Formats?.Save(directory):null;
                 var owner=CaptureOwner(content.Program,kind);
-                if(s.Dedupe&&latest?.Fingerprint==fingerprint && (owner==null || Within(now,latest.Replica?.CopiedAt??latest.Entry.CopiedAt)) && latest.Replica?.Origin==null && latest.Replica?.Owner==owner){entries[entries.IndexOf(latest)]=latest with{Replica=latest.Replica?.Copied(now),SyncHash=hash,FormatId=formatId,Entry=latest.Entry with{CopiedAt=now,Rich=formatId!=null}};Trim();}
+                if(s.Dedupe&&latest?.Fingerprint==fingerprint && (owner==null || Within(now,latest.Replica?.CopiedAt??latest.Entry.CopiedAt)) && latest.Replica?.Origin==null && latest.Replica?.Owner==owner){entries[entries.IndexOf(latest)]=latest with{Replica=latest.Replica?.Copied(now),SyncHash=hash,FormatId=formatId,Entry=latest.Entry with{CopiedAt=now,Rich=formatId!=null,Source=content.Screenshot?content.Source:latest.Entry.Source}};Trim();}
                 else {
                     string id=Guid.NewGuid().ToString("N");string? full=null,thumb=null;int? width=null,height=null;
                     if(kind==ClipKind.Image){Directory.CreateDirectory(imageDirectory);full=Path.Combine(imageDirectory,id+".png");thumb=Path.Combine(imageDirectory,id+".thumb.png");var size=images.Save(content.Png!,full,thumb);width=size.Width;height=size.Height;}

@@ -1400,6 +1400,14 @@ public sealed partial class LauncherView : UserControl, IPanelView, IPanelOpenin
                 break;
         }
 
+        // 截图（165 / 171）：收起启动器、交给截图服务；宿主先立即藏起启动器再冻结（166），搜索记忆由服务照常记下
+        if (item.Id == "screenshot" && item.Kind == LauncherItemKind.Command)
+        {
+            try { await search.ExecuteAsync(item, CancellationToken.None); } catch (Exception) { }
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+            ((App)Application.Current).Screenshot?.Request(ScreenshotSource.Launcher);
+            return;
+        }
         // 定时关机（058）：「定时关机…」由界面打开定时窗口；定好 / 取消照常走服务
         if (item.Id == "power:panel")
         {

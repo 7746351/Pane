@@ -10,6 +10,8 @@ public sealed record PaneSettings(int Version, GeneralSettings General, Launcher
     WordsSettings words=new(); public WordsSettings Words { get=>words; init=>words=value??new(); }
     // 备忘录（设计加，2026-11-25，任务 123，docs/design.md「备忘录」）
     MemoSettings memo=new(); public MemoSettings Memo { get=>memo; init=>memo=value??new(); }
+    // 截图（设计加，2026-11-27，任务 165，docs/design.md「截图第一期」）
+    ScreenshotSettings screenshot=new(); public ScreenshotSettings Screenshot { get=>screenshot; init=>screenshot=value??new(); }
     StorageSettings storage=new(); public StorageSettings Storage { get=>storage; init=>storage=value??new(); }
     // 能力模块的启用状态（设计加，2026-11-04，055）：键是 Pane.Contracts.ModuleIds，没写的用 ModuleInfo.DefaultEnabled。
     // 旧设置文件没有这项时，按旧的总开关迁移（Clipboard / SuperPanel / FolderJump 的 Enabled），见 docs/design.md「能力模块」
@@ -30,6 +32,13 @@ public sealed record FolderJumpSettings(bool Enabled=true, Hotkey? JumpHotkey=nu
 public enum WordsJoin { Smart, Space, Line }
 // 备忘录（设计加，2026-11-25，任务 123）：Hotkey = 呼出热键（默认不设，同分词），按下打开窗口并新建一条
 public sealed record MemoSettings(Hotkey? Hotkey=null);
+// 截图（设计加，2026-11-27，任务 165）：Hotkey = 截图热键（null = 默认 Ctrl+F1；只支持组合键）；
+// SaveFolder = 「保存」存到哪（null = 「图片\Pane 截图」）
+public sealed record ScreenshotSettings(Hotkey? Hotkey=null, string? SaveFolder=null)
+{
+    public static readonly Hotkey DefaultHotkey=new(KeyModifiers.Ctrl,0x70);   // VK_F1
+    [System.Text.Json.Serialization.JsonIgnore] public Hotkey EffectiveHotkey=>Hotkey??DefaultHotkey;
+}
 public sealed record WordsSettings(Hotkey? Hotkey=null, bool CloseAfterCopy=true, bool DragPunctuation=false, WordsJoin Join=WordsJoin.Smart);
 // 软件内更新（设计加，2026-10-30，023）：AutoUpdate 开着就自动检查并在后台下载，下载好后提示重启更新
 // 设计加（2026-11-05，issue 25、062）：InstallOnStartup = 下次启动时自动安装已下载好的更新（默认关）；

@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 namespace Pane.Gestures;
 
-public sealed class WindowsSystem(Action pause,Func<bool>? isActive=null) : ISystemOperations
+public sealed class WindowsSystem(Action pause,Func<bool>? isActive=null,Action? screenshot=null) : ISystemOperations
 {
     sealed class InputLease : IDisposable {public void Dispose()=>Win.PaneEndInput();}
     public IDisposable AcquireInput(){if(Win.PaneBeginInput()==0)throw new InvalidOperationException("输入事务繁忙，本次按键已放弃");return new InputLease();}
@@ -42,6 +42,7 @@ public sealed class WindowsSystem(Action pause,Func<bool>? isActive=null) : ISys
     }
     public void Window(GestureTarget target,WindowAction action) {if(Win.PaneWindow(target.Window,(int)action)==0)throw new InvalidOperationException("窗口操作失败");}
     public void Open(string target) {Guard();using var p=Process.Start(new ProcessStartInfo(target){UseShellExecute=true});}
+    public void Screenshot()=>screenshot?.Invoke();
     public void Pause()=>pause();
 }
 

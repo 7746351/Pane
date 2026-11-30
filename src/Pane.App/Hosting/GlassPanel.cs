@@ -74,15 +74,14 @@ public sealed partial class GlassPanel : IDisposable
         Native.SetLayeredWindowAttributes(Visual,0,255,2);if(!interactive)Native.SetLayeredWindowAttributes(Input,0,255,2);
         // 设计改（2026-11-01，issue 3 录屏）：关掉系统的窗口过渡动画（DWMWA_TRANSITIONS_FORCEDISABLED）。出现、收起、最小化、还原都由这里自己做；
         // 有的电脑上系统会给有任务栏按钮的内容窗（设置、安装、二级窗口）另播一段「淡入 + 缩放」，播完之前玻璃窗不画，看着就是内容先到、玻璃突然跳出来
-        foreach(var h in new[]{Visual,Input}){int noRound=1,noBorder=-2,noTransition=1;Native.DwmSetWindowAttribute(h,33,ref noRound,4);Native.DwmSetWindowAttribute(h,34,ref noBorder,4);Native.DwmSetWindowAttribute(h,3,ref noTransition,4);}
-        int enable=1;Marshal.ThrowExceptionForHR(Native.DwmSetWindowAttribute(Visual,17,ref enable,4));
+        bool hostBackdrop=ConfigureDwm(Environment.OSVersion.Version.Build,Visual,Input,Native.DwmSetWindowAttribute);
         // 设计改（2026-10-31，用户录屏）：任务栏缩略图上悬停时系统「速览」只亮出有任务栏按钮的内容窗，玻璃窗被当成别的窗口淡掉，只剩文字。
         // 玻璃窗排除在速览外又会在速览别的程序时留下一块玻璃，所以干脆不让这扇窗速览（缩略图本身正常，不受影响）
         if(settingsWindow){int noPeek=1;Native.DwmSetWindowAttribute(Input,11,ref noPeek,4);}
         dpi=Native.GetDpiForWindow(Input)/96f;target=Native.Target(compositor,Visual);
         bool dark=parameters.Dark;
         if(demo){var theme=Environment.GetEnvironmentVariable("PANE_THEME");if(theme is "Light" or "Dark")dark=theme=="Dark";}
-        scene=new SceneB(compositor,dark,parameters.Solid);target.Root=scene.Root;
+        scene=new SceneB(compositor,dark,parameters.Solid,hostBackdrop);target.Root=scene.Root;
         island.Initialize(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(Input));
         // 设计改：贴左上角。宿主窗按 Ceiling 取整总比 root 大一点，默认居中会让整片内容随高度动画在 0 / 1 像素之间跳
         root=new Grid{Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent),RequestedTheme=dark?ElementTheme.Dark:ElementTheme.Light,TabFocusNavigation=KeyboardNavigationMode.Cycle,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
@@ -93,6 +92,21 @@ public sealed partial class GlassPanel : IDisposable
         Native.SetWindowSubclass(childWindow,childProc,1,0);   // 设置窗口：边框改大小；面板：不激活方式下点击不激活（059）
         root.Measure(new Windows.Foundation.Size(Width,Height));root.Arrange(new Windows.Foundation.Rect(0,0,Width,Height));
         parameters.Changed+=ParametersChanged;view.SizeRequested+=ViewSize;view.CloseRequested+=ViewClose;ParametersChanged(null,EventArgs.Empty);
+    }
+    internal delegate int SetDwmAttribute(nint window,int attribute,ref int value,int size);
+    internal static bool ConfigureDwm(int build,nint visual,nint input,SetDwmAttribute set)
+    {
+        int noRound=1,noBorder=-2,enabled=1;
+        foreach(var window in new[]{visual,input})
+        {
+            if(build>=22000)
+            {
+                set(window,33,ref noRound,4);
+                set(window,34,ref noBorder,4);
+            }
+            set(window,3,ref enabled,4);
+        }
+        return build>=22000 && set(visual,17,ref enabled,4)>=0;
     }
     void ParametersChanged(object? sender, EventArgs args){root.RequestedTheme=parameters.Dark?ElementTheme.Dark:ElementTheme.Light;scene.Apply(parameters);Layout(positionX,positionY);TickRequested?.Invoke();}
     void ViewSize(object? sender, Size size)=>RequestSize(size);
@@ -369,6 +383,16 @@ public sealed partial class GlassPanel : IDisposable
         scale=(float)(startScale+((Showing?1:GlassParameters.Token("PaneEnterScale"))-startScale)*a);opacity=(float)(startOpacity+((Showing?1:0)-startOpacity)*b);
         if(t>=duration&&minimizing){animating=false;minimizing=false;StopAnimations();Layout(positionX,positionY);Native.ShowWindow(Input,6);return;}
         if(t>=duration){animating=false;StopAnimations();Layout(positionX,positionY);if(!Shown)Gone();else view.OnShown();}
+    }
+    internal void HideImmediately()
+    {
+        if(!Shown&&!animating) return;
+        if(Shown){Shown=false;pendingFocus=false;Hiding?.Invoke(this,EventArgs.Empty);}
+        minimizing=false;
+        animating=false;
+        StopAnimations();
+        Gone();
+        if(revealing){revealing=false;revealVersion++;Cloak(false);}
     }
     void Gone(){Native.ShowWindow(Input,0);Native.ShowWindow(Visual,0);view.OnHidden();Hidden?.Invoke(this,EventArgs.Empty);}
     static double Ease(double t,double[] curve)=>t<=0?0:t>=1?1:Bezier(t,curve[0],curve[1],curve[2],curve[3]);

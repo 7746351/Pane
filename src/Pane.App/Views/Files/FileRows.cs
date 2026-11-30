@@ -58,7 +58,7 @@ public static class FileKinds
         _ => $"{bytes / 1024.0 / 1024 / 1024:0.##} GB",
     };
 
-    // 今天 10:42 / 昨天 18:05 / 10 月 21 日 / 2025 年 12 月 30 日（原型的写法）
+    // 今天 10:42 / 昨天 18:05 / 10月21日 / 2025年12月30日（原型的写法）
     public static string When(DateTimeOffset? t)
     {
         if (t is not { } v) return "";

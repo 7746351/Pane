@@ -33,6 +33,7 @@ internal sealed partial class AccountService
         var me = response["me"]!;
         var next = new JsonObject { ["token"] = (string)response["token"]!, ["key"] = Encode(key),
             ["email"] = (string)me["email"]!, ["id"] = (string)me["id"]!, ["me"] = me.DeepClone() };
+        if (response["devices"] is JsonArray devices) next["devices"] = devices.DeepClone();
         pending = null;
         paid.Clear();
         Save(next);

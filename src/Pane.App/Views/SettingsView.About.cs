@@ -263,7 +263,7 @@ public sealed partial class SettingsView
             ? u.CloudFallback ? Strings.Update_FromGitHub : Strings.Update_FromCloud
             : app.Store.Current.Update.Source != UpdateSource.MirrorChyan || u.DownloadFrom is not { } from ? null
             : from == UpdateOrigin.MirrorChyan ? Strings.Update_FromMirror : Strings.Update_FromGitHub;
-        // 「34.4 MB · 11 月 12 日发布 · 从 Mirror酱 下载」：Mirror酱 查到的没有日期、不带 CDK 时也没有大小，缺哪项不写哪项
+        // 「34.4 MB · 11月12日发布 · 从 Mirror酱 下载」：Mirror酱 查到的没有日期、不带 CDK 时也没有大小，缺哪项不写哪项
         string? ReleaseDetails(UpdateRelease r)
         {
             var parts = new List<string>();

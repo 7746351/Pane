@@ -12,7 +12,7 @@ public sealed partial class App
     async void PressAppHotkey(string id)
     {
         try {
-            if (AppHotkeys?.State(id)==AppHotkeyState.Active && launcherSearch is {} search && search.FindHotkeyApp(id) is {} app)
+            if (screenshot?.Busy!=true && AppHotkeys?.State(id)==AppHotkeyState.Active && launcherSearch is {} search && search.FindHotkeyApp(id) is {} app)
                 await search.PressHotkeyAsync(app);
         } catch(Exception ex) { System.Diagnostics.Trace.WriteLine(ex); }
     }
@@ -84,7 +84,7 @@ public sealed partial class App
         // 新能力只需新增一个类，在此登记；显示顺序由这个列表决定。
         cloudModule = new(() => demo ? new DesignData.CloudSample() : new Services.Cloud.AccountService(Store.DirectoryPath, Settings.SettingsStore.CurrentVersion()), Store);
         var host = new ModuleHost([new LauncherModule(this), new ClipboardModule(this), new GesturesModule(this),
-            new SuperModule(this), new AiModule(this), new FolderJumpModule(this), new RenameModule(this), new PowerTimerModule(this), new WordsModule(this), new MemoModule(this), cloudModule], Store,
+            new SuperModule(this), new AiModule(this), new FolderJumpModule(this), new RenameModule(this), new PowerTimerModule(this), new ScreenshotModule(this), new WordsModule(this), new MemoModule(this), cloudModule], Store,
             () => WinVService?.State is WinVState.On or WinVState.Pending, OnUi);
         Modules = host;
         Store.DispatchSyncNotification = notify => queue.TryEnqueue(() => { if (!closing) notify(); });
@@ -121,7 +121,7 @@ public sealed partial class App
         LastModuleCommandResult = "disabled:" + id;
         string name = id switch { ModuleIds.Launcher => Strings.Common_Launcher, ModuleIds.Clipboard => Strings.Common_Clipboard,
             ModuleIds.SuperPanel => Strings.Common_SuperPanel, ModuleIds.Ai => "AI", ModuleIds.Rename => Strings.Common_Rename,
-            ModuleIds.Gestures => Strings.Module_Gestures_Name, ModuleIds.Words => Strings.Module_Words_Name, _ => Strings.Module_FolderJump_Name };
+            ModuleIds.Gestures => Strings.Module_Gestures_Name, ModuleIds.Words => Strings.Module_Words_Name, ModuleIds.Screenshot => Strings.Screenshot_Title, _ => Strings.Module_FolderJump_Name };
         var text = string.Format(Strings.Module_NotEnabled, (object?)name);
         gestures?.Hint(new(GestureHintKind.Notice, [], CommandName: text));
         shell?.NotifyOnce(text);
@@ -168,7 +168,7 @@ public sealed partial class App
             return;
         }
         if (gestureService == null && !demo) StartGestures(Store.DirectoryPath);
-        gestureService?.SetRecognitionEnabled(gestureModule);
+        gestureService?.SetRecognitionEnabled(gestureModule && screenshot?.Busy!=true);
         ApplySuperSettings(); ApplyGestureDisplay();
         if (gestureService != null)
         {
@@ -194,7 +194,7 @@ public sealed partial class App
             var everything = new Pane.Services.Launcher.EverythingSearch(memory: () => a.launcherSearch?.SearchMemory); a.FileSearchStatus = everything;
             if (!a.demo)
             {
-                a.launcherSearch = new(a.Store, new Pane.Services.Launcher.WindowsAppCatalog(a.Store.DirectoryPath), everything, new Pane.Services.Launcher.WindowsLauncherExecutor(c => a.queue.TryEnqueue(() => a.Command(c))), a.OpenTargets);
+                a.launcherSearch = new(a.Store, new Pane.Services.Launcher.WindowsAppCatalog(a.Store.DirectoryPath), everything, new Pane.Services.Launcher.WindowsLauncherExecutor(c => a.queue.TryEnqueue(() => a.Command(c))), a.OpenTargets, screenshotEnabled: () => a.Screenshot != null);
                 a.launcherSearch.HotkeyIndexChanged += a.AppIndexChanged;
                 a.launcherSearch.NoteProvider = () => a.Notes;
                 a.launcherSearch.PowerTimerProvider = () => a.PowerTimer; a.WebSuggestions = new Pane.Services.Launcher.WebSuggestions(() => a.Store.Current.Launcher.WebSuggestions);

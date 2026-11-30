@@ -53,4 +53,31 @@ static partial class Program
         LauncherResult result;
         foreach(var command in new[]{"锁屏","睡眠","重启","关机","清空回收站","打开剪贴板历史","Pane 设置"}){result=await service.SearchAsync(command,default);var item=result.Items.First(i=>i.Id.StartsWith("command:",StringComparison.Ordinal));await service.ExecuteAsync(item,default);Check(fake.Calls.Last().StartsWith("command:"),"fake command "+command);}
     }
+
+    static async Task ScreenshotCommandTests()
+    {
+        bool running = true;
+        var executor = new FakeExecutor();
+        var store = new SettingsStore(TestResults.NewDirectory("screenshot-command-"), Defaults());
+        using var search = new LauncherSearch(store, new Index076([]), new FakeFiles(), executor,
+            new Environment037(), new Process037(), screenshotEnabled: () => running);
+        await search.Indexing;
+        string[] queries = ["截图", "jietu", "jt", "screenshot"];
+        foreach (var query in queries)
+        {
+            var item = (await search.SearchAsync(query, default)).Items.Single(i => i.Id == "screenshot");
+            Check(item.Kind == LauncherItemKind.Command && item.Group == LauncherGroups.Commands &&
+                item.Title == "截图" && item.Subtitle == "Pane" && item.Icon.Glyph == "scissors", "截图命令匹配 " + query);
+            if (query == "screenshot")
+            {
+                Check(item.Highlights is { Count: 0 }, "英文别名不高亮中文标题");
+                await search.ExecuteAsync(item, default);
+                Check(executor.Calls.Count == 0, "截图交由界面执行");
+                Check(search.SearchMemory.Ranked(query).SequenceEqual(["screenshot"]), "截图命令记入搜索记忆");
+            }
+        }
+        running = false;
+        foreach (var query in queries)
+            Check(!(await search.SearchAsync(query, default)).Items.Any(i => i.Id == "screenshot"), "截图能力停用 " + query);
+    }
 }

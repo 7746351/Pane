@@ -14,7 +14,7 @@ internal sealed class SystemSettingsSource:LauncherSource
     {
         this.executor=executor;this.process=process;this.environment=environment;this.used=used;
         var table=new PinyinTable();
-        entries=SystemSettingsCatalog.All.Where(e=>environment.FindProgram(e.RequiredFile)!=null).Select(e=>(e,table.CreateLocalized(e.DisplayTitle, e.Title),e.Aliases.Append(e.English).Select(table.Create).ToArray())).ToArray();
+        entries=SystemSettingsCatalog.ForBuild(Environment.OSVersion.Version.Build).Where(e=>environment.FindProgram(e.RequiredFile)!=null).Select(e=>(e,table.CreateLocalized(e.DisplayTitle, e.Title),e.Aliases.Append(e.English).Select(table.Create).ToArray())).ToArray();
     }
     // TODO(design): 设置组未规定条数，暂沿用既有列表来源的 3 条上限。
     public override int Limit(SourceContext c)=>3;
@@ -39,6 +39,14 @@ internal static class SystemSettingsCatalog
 {
     // 内置白名单，不读取 Windows 搜索内部索引。拼音由现有 Unicode 拼音表生成。
     public static readonly SystemSetting[] All=Build();
+    internal static IEnumerable<SystemSetting> ForBuild(int build)
+    {
+        if(build>=22000) return All;
+        // 同一个 SystemSettings.exe 处理所有页面，检查文件存在无法判断某一页是否可用。
+        return All.Where(entry=>entry.Key is not ("camera" or "network-advancedsettings" or
+            "storagerecommendations" or "disksandvolumes" or "personalization-textinput" or
+            "personalization-touchkeyboard" or "easeofaccess-visualeffects"));
+    }
     static SystemSetting[] Build()
     {
         var result=new List<SystemSetting>();

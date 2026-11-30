@@ -29,12 +29,12 @@ internal static class SyncCrypto
     internal static byte[] EncryptBlob(byte[] key, string id, byte[] bytes, byte[]? nonce = null) =>
         Seal(key, "pane-blob-v1\0" + id, bytes, nonce);
     internal static byte[] DecryptBlob(byte[] key, string id, byte[] packet) => Open(key, "pane-blob-v1\0" + id, packet);
-    internal static string Encrypt(byte[] key, string c, string id, string json)
+    internal static string Encrypt(byte[] key, string c, string id, string json, byte[]? nonce = null)
     {
         using var buffer = new MemoryStream();
         using (var compressor = new DeflateStream(buffer, CompressionLevel.Fastest, true))
             compressor.Write(Encoding.UTF8.GetBytes(json));
-        return CloudKeys.Encode(Seal(key, $"pane-rec-v1\0{c}\0{id}", buffer.ToArray()));
+        return CloudKeys.Encode(Seal(key, $"pane-rec-v1\0{c}\0{id}", buffer.ToArray(), nonce));
     }
     internal static string Decrypt(byte[] key, string c, string id, string data)
     {

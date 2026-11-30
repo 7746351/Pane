@@ -54,9 +54,9 @@ internal sealed partial class LauncherSearch:IAppLauncher,ILauncherItemActions,I
     internal int CachedApps {get;private set;}
     internal string? CachedQuery {get;private set;}
     // 保留宿主已有接线；Shell 枚举只在子进程中调用。
-    public LauncherSearch(SettingsStore store,WindowsAppCatalog catalog,ILauncherFiles files,ILauncherExecutor executor,IOpenTargets openTargets)
-        :this(store,new ProcessLauncherIndex(store.DirectoryPath),files,executor,openTargets:openTargets) { }
-    public LauncherSearch(SettingsStore store,ILauncherIndex index,ILauncherFiles files,ILauncherExecutor executor,ILauncherEnvironment? environment=null,ILaunchProcess? process=null,TerminalPrograms? programs=null,LauncherActionPlatform? actionPlatform=null,IOpenTargets? openTargets=null)
+    public LauncherSearch(SettingsStore store,WindowsAppCatalog catalog,ILauncherFiles files,ILauncherExecutor executor,IOpenTargets openTargets,Func<bool> screenshotEnabled)
+        :this(store,new ProcessLauncherIndex(store.DirectoryPath),files,executor,openTargets:openTargets,screenshotEnabled:screenshotEnabled) { }
+    public LauncherSearch(SettingsStore store,ILauncherIndex index,ILauncherFiles files,ILauncherExecutor executor,ILauncherEnvironment? environment=null,ILaunchProcess? process=null,TerminalPrograms? programs=null,LauncherActionPlatform? actionPlatform=null,IOpenTargets? openTargets=null,Func<bool>? screenshotEnabled=null)
     {
         var started=System.Diagnostics.Stopwatch.StartNew();
         this.store=store;this.index=index;this.executor=executor;lastFavorites=store.Current.Launcher.Favorites.ToArray();lastPortable=store.Current.Launcher.Portable.ToArray();
@@ -65,7 +65,7 @@ internal sealed partial class LauncherSearch:IAppLauncher,ILauncherItemActions,I
         WebSearchHistory=new(store); SearchMemory=new(store.DirectoryPath, q => LearningQuery(q,store.Current.Launcher));
         portablePlatform=actionPlatform??new WindowsLauncherActionPlatform();
         actions=new(portablePlatform,executor,process);
-        sources=[new DirectSource(openTargets ?? new OpenTargetService(executor)),new PowerTimerSource(() => PowerTimerProvider()),new SystemSettingsSource(executor,process,environment,RecordUse),new ExtraCommandSource(executor,environment),new CalculationSource(executor),new ApplicationSource(executor,RecordUse),new FavoriteSource(executor),new FileSource(files,executor),new NoteSource(() => NoteProvider()),new CommandSource(executor, () => NoteProvider() != null),new WebSource(executor)];
+        sources=[new DirectSource(openTargets ?? new OpenTargetService(executor)),new PowerTimerSource(() => PowerTimerProvider()),new SystemSettingsSource(executor,process,environment,RecordUse),new ExtraCommandSource(executor,environment),new CalculationSource(executor),new ApplicationSource(executor,RecordUse),new FavoriteSource(executor),new FileSource(files,executor),new NoteSource(() => NoteProvider()),new CommandSource(executor, () => NoteProvider() != null, screenshotEnabled),new WebSource(executor)];
         store.LocalUsageReplaced += ReloadUsage;
         try{ReloadUsage();}
         catch(Exception e) when(e is IOException or JsonException or UnauthorizedAccessException){IndexError="usage:"+e.GetType().Name;}
@@ -212,7 +212,9 @@ internal sealed partial class LauncherSearch:IAppLauncher,ILauncherItemActions,I
             await RunCoreAsync(item, LauncherItemAction.RunAsAdmin, query, cancellationToken).ConfigureAwait(false);
             return;
         }
-        cancellationToken.ThrowIfCancellationRequested();if(item.Id=="rename"){RecordSelection(query,item);return;}if(item.Id=="power:panel")return;if(TerminalService.Owns(item)){await terminal.ExecuteAsync(item,false,cancellationToken);return;}var source=sources.FirstOrDefault(s=>s.Owns(item))??throw new NotSupportedException(item.Id);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (item.Id is "rename" or "screenshot") { RecordSelection(query,item); return; }
+        if(item.Id=="power:panel")return;if(TerminalService.Owns(item)){await terminal.ExecuteAsync(item,false,cancellationToken);return;}var source=sources.FirstOrDefault(s=>s.Owns(item))??throw new NotSupportedException(item.Id);
         await source.ExecuteAsync(item,Context(""),cancellationToken).ConfigureAwait(false);
         RecordSelection(query,item);
         if(item.Kind==LauncherItemKind.Web&&item.Id.StartsWith("web:",StringComparison.Ordinal))WebSearchHistory.RecordUrl(store.Current.Launcher.SearchEngines,item.Id[4..]);

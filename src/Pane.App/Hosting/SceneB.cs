@@ -11,6 +11,7 @@ internal sealed class SceneB : IDisposable
     T Own<T>(T value) where T:CompositionObject {owned.Add(value);return value;}
     void Release(CompositionObject? value){if(value==null)return;owned.Remove(value);value.Dispose();}
     readonly Compositor c;
+    readonly bool hostBackdrop;
     internal ContainerVisual Root { get; }
     internal ContainerVisual Shadows { get; }
     internal ShapeVisual Edges { get; }
@@ -20,8 +21,9 @@ internal sealed class SceneB : IDisposable
     readonly SpriteVisual[] shadowVisuals;
     readonly SpriteVisual material, luminosity, tint;
     readonly CompositionRoundedRectangleGeometry clipGeometry;
-    internal SceneB(Compositor compositor, bool dark, bool solid)
+    internal SceneB(Compositor compositor, bool dark, bool solid, bool hostBackdrop)
     {
+        this.hostBackdrop=hostBackdrop;
         c=compositor; Root=Own(c.CreateContainerVisual()); Shadows=Own(c.CreateContainerVisual());
         Root.Children.InsertAtTop(Shadows);
         maskGeometry=Own(c.CreateRoundedRectangleGeometry()); maskGeometry.CornerRadius=new Vector2(20);
@@ -67,20 +69,48 @@ internal sealed class SceneB : IDisposable
         var parameter=new CompositionEffectSourceParameter("Backdrop");
         using var abi=WinRT.MarshalInterface<Windows.Graphics.Effects.IGraphicsEffectSource>.CreateMarshaler(parameter);
         System.Runtime.InteropServices.Marshal.ThrowExceptionForHR(CreateSaturation(abi.ThisPtr,saturation,0,out var ptr));
+        nint blurPtr=0;
         try {
             var effect=WinRT.MarshalInterface<Windows.Graphics.Effects.IGraphicsEffect>.FromAbi(ptr);
-            nint blurPtr=0;
             if(blur>0) { using var source=WinRT.MarshalInterface<Windows.Graphics.Effects.IGraphicsEffectSource>.CreateMarshaler(effect);System.Runtime.InteropServices.Marshal.ThrowExceptionForHR(CreateSaturation(source.ThisPtr,blur,1,out blurPtr));effect=WinRT.MarshalInterface<Windows.Graphics.Effects.IGraphicsEffect>.FromAbi(blurPtr); }
             using var factory=compositor.CreateEffectFactory(effect);
-            if(blurPtr!=0)System.Runtime.InteropServices.Marshal.Release(blurPtr);
-            var brush=Own(factory.CreateBrush());backdropBrush=Own(compositor.CreateHostBackdropBrush());brush.SetSourceParameter("Backdrop",backdropBrush);
-            return brush;
-        } finally { System.Runtime.InteropServices.Marshal.Release(ptr); }
+            var brush=factory.CreateBrush();
+            try {
+                var backdrop=compositor.CreateHostBackdropBrush();
+                try { brush.SetSourceParameter("Backdrop",backdrop); }
+                catch { backdrop.Dispose();throw; }
+                backdropBrush=Own(backdrop);
+                return Own(brush);
+            } catch { brush.Dispose();throw; }
+        } finally {
+            if(blurPtr!=0) System.Runtime.InteropServices.Marshal.Release(blurPtr);
+            System.Runtime.InteropServices.Marshal.Release(ptr);
+        }
     }
     internal bool Attached => material.Parent==Root && material.Brush!=null && material.Clip!=null && tint.Parent==Root && luminosity.Parent==Root && Edges.Parent==Root && Shadows.Parent==Root && shadowVisuals.All(v=>v.Parent==Shadows && v.Shadow!=null) && Root.Opacity>0 && material.Size.X>0;
+    internal bool ApplyMaterial(bool dark,bool solid,float saturation,float blur,Func<Compositor,float,float,CompositionBrush>? createEffect=null)
+    {
+        solid|=!hostBackdrop;
+        var old=material.Brush;var oldBackdrop=backdropBrush;backdropBrush=null;
+        if(!solid)
+        {
+            CompositionBrush? next=null;
+            try {
+                next=createEffect==null ? SaturatedBackdrop(c,saturation,blur) : createEffect(c,saturation,blur);
+                material.Brush=next;
+            } catch(Exception error) when(error is not OutOfMemoryException) {
+                // DWM 或显示驱动拒绝效果时，沿用关闭透明效果时的完整实底。
+                Release(next);Release(backdropBrush);backdropBrush=null;
+                solid=true;
+            }
+        }
+        if(solid) material.Brush=Own(c.CreateColorBrush(dark?Color.FromArgb(255,22,22,25):Color.FromArgb(255,249,249,250)));
+        Release(old);Release(oldBackdrop);
+        return solid;
+    }
     internal void Apply(GlassParameters parameters) {
-        var g=parameters.Active; bool dark=parameters.Dark, solid=parameters.Solid;
-        var old=material.Brush;var oldBackdrop=backdropBrush;backdropBrush=null;material.Brush=solid?Own(c.CreateColorBrush(dark?Color.FromArgb(255,22,22,25):Color.FromArgb(255,249,249,250))):SaturatedBackdrop(c,(float)g.Saturation,(float)g.ExtraBlur);Release(old);Release(oldBackdrop);
+        var g=parameters.Active; bool dark=parameters.Dark;
+        bool solid=ApplyMaterial(dark,parameters.Solid,(float)g.Saturation,(float)g.ExtraBlur);
         ((CompositionColorBrush)tint.Brush).Color=dark?Color.FromArgb((byte)Math.Round(255*g.TintOpacity),28,28,32):Color.FromArgb((byte)Math.Round(255*g.TintOpacity),246,246,248);
         ((CompositionColorBrush)luminosity.Brush).Color=dark?Color.FromArgb((byte)Math.Round(255*g.LuminosityOpacity),10,10,12):Color.FromArgb((byte)Math.Round(255*g.LuminosityOpacity),255,255,255);
         tint.Opacity=luminosity.Opacity=solid?0:1;

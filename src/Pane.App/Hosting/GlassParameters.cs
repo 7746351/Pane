@@ -17,7 +17,14 @@ public sealed class GlassParameters : IDisposable
     public static object Resource(string key)=>Tokens[key];
     /// <summary>界面字体（设计加，2026-10-30）：启动时、建窗口之前按设置覆盖令牌里的字体；代码里建的文字用 <see cref="UiFont"/>。
     /// Tokens.xaml 是带 Source 合并进来的，不能写值；写到应用的根字典里，根字典自己的键优先于合并字典，之后建的窗口和样式都会查到这里。</summary>
-    public static void SetFonts(Microsoft.UI.Xaml.Media.FontFamily ui,Microsoft.UI.Xaml.Media.FontFamily display){var r=Application.Current.Resources;r["PaneFontUi"]=ui;r["PaneFontDisplay"]=display;r["PaneFontMono"]=new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas, "+ui.Source);UiFont=ui;}
+    internal static void SetFonts(FontFamilies families)
+    {
+        var resources = Application.Current.Resources;
+        UiFont = new FontFamily(families.Ui);
+        resources["PaneFontUi"] = UiFont;
+        resources["PaneFontDisplay"] = new FontFamily(families.Display);
+        resources["PaneFontMono"] = new FontFamily(families.Mono);
+    }
     public static Microsoft.UI.Xaml.Media.FontFamily UiFont {get;private set;}=new("MiSans VF, Microsoft YaHei UI, Segoe UI Variable Text");
     public static double Token(string key)=>(double)Resource(key);
     public static PaneSettings Defaults() {

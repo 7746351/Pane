@@ -18,7 +18,7 @@ public enum AccountState { SignedOut, SignedIn, NeedsSignIn }
 public enum SubscriptionStatus { None, Trial, Active, Expired }
 public enum SubscriptionTier { Trial, Month, Year, Lifetime }
 
-/// <summary>每月流量（同步下载和从 Pane 云下载更新共用）。ResetsAt：下个月 1 日北京时间零点。</summary>
+/// <summary>每月流量（同步下载和从 Pane 云下载更新共用）。ResetsAt：下个月1日北京时间零点。</summary>
 public sealed record CloudQuota(long LimitBytes, long UsedBytes, DateTimeOffset ResetsAt);
 
 /// <summary>云端原图存储（各档 1 GB）。</summary>
@@ -59,8 +59,14 @@ public sealed record CloudProfile(
     int DeviceLimit,
     DateTimeOffset? RecoveryCreatedAt);
 
+/// <summary>设备类型，服务端按登录时的客户端标识定。不认识的值当 Windows。</summary>
+public enum DeviceKind { Windows, Ios, Web }
+
 /// <param name="Current">就是这台电脑。</param>
-public sealed record CloudDevice(string Id, string Name, bool Current, DateTimeOffset FirstSeenAt, DateTimeOffset LastSeenAt);
+public sealed record CloudDevice(string Id, string Name, bool Current, DateTimeOffset FirstSeenAt, DateTimeOffset LastSeenAt)
+{
+    public DeviceKind Kind { get; init; } = DeviceKind.Windows;
+}
 
 public sealed record CloudPlan(string Id, SubscriptionTier Tier, string Price, int Days, long QuotaBytes);
 

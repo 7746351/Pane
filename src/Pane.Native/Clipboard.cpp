@@ -10,6 +10,7 @@
 #include <future>
 #include <vector>
 #include <algorithm>
+#include <string>
 using Microsoft::WRL::ComPtr;
 #define API extern "C" __declspec(dllexport)
 namespace {
@@ -127,7 +128,7 @@ API int PaneClipWriteFormats(const wchar_t* text,const wchar_t* image,const wcha
  else if(text)data=Memory(text,(wcslen(text)+1)*2);if(!data||(image&&!dib)){if(png)GlobalFree(png);if(dib)GlobalFree(dib);if(data)GlobalFree(data);return 0;}
  DWORD one=1;HGLOBAL marker=Memory(&one,sizeof(one));HWND owner=CreateWindowW(L"STATIC",L"",0,0,0,0,0,HWND_MESSAGE,nullptr,GetModuleHandleW(nullptr),nullptr);
  bool opened=false;if(owner&&marker)for(int i=0;i<5&&!opened;i++){opened=OpenClipboard(owner)!=0;if(!opened)Sleep(15);}
- bool ok=opened&&EmptyClipboard()&&Put(RegisterClipboardFormatW(mode==1?L"Pane.OwnClipboard":L"Pane.SourceClipboard"),marker);
+ bool ok=opened&&EmptyClipboard()&&Put(RegisterClipboardFormatW(mode==1?L"Pane.OwnClipboard":mode==2?L"Pane.ScreenshotClipboard":L"Pane.SourceClipboard"),marker);
  if(ok&&png)ok=Put(RegisterClipboardFormatW(L"PNG"),png);
  if(ok)ok=Put(format,data);
  if(ok&&dib)ok=Put(CF_DIB,dib);
@@ -146,8 +147,15 @@ API int PaneClipWrite(const wchar_t* text,const wchar_t* image,const wchar_t* fi
  return PaneClipWriteFormats(text,image,files,fileChars,mode,nullptr,0,nullptr,0);
 }
 API int PaneClipSaveDialog(const wchar_t* source,const wchar_t* name){
+ const wchar_t* suffix=name?wcsrchr(name,L'.'):nullptr;
+ if(!suffix || !suffix[1])return 0;
  Apartment apartment;ComPtr<IFileSaveDialog> dialog;HRESULT hr=CoCreateInstance(CLSID_FileSaveDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dialog));
- COMDLG_FILTERSPEC filter{L"PNG",L"*.png"};if(SUCCEEDED(hr))hr=dialog->SetFileTypes(1,&filter);if(SUCCEEDED(hr))hr=dialog->SetDefaultExtension(L"png");if(SUCCEEDED(hr))hr=dialog->SetFileName(name);
+ std::wstring pattern=std::wstring(L"*")+suffix, label=suffix+1;
+ CharUpperBuffW(label.data(),static_cast<DWORD>(label.size()));
+ COMDLG_FILTERSPEC filter{label.c_str(),pattern.c_str()};
+ if(SUCCEEDED(hr))hr=dialog->SetFileTypes(1,&filter);
+ if(SUCCEEDED(hr))hr=dialog->SetDefaultExtension(suffix+1);
+ if(SUCCEEDED(hr))hr=dialog->SetFileName(name);
  if(SUCCEEDED(hr))hr=dialog->Show(nullptr);if(hr==HRESULT_FROM_WIN32(ERROR_CANCELLED))return 2;
  ComPtr<IShellItem> result;if(SUCCEEDED(hr))hr=dialog->GetResult(&result);PWSTR path=nullptr;if(SUCCEEDED(hr))hr=result->GetDisplayName(SIGDN_FILESYSPATH,&path);
  if(SUCCEEDED(hr)&&!CopyFileW(source,path,FALSE))hr=HRESULT_FROM_WIN32(GetLastError());CoTaskMemFree(path);return SUCCEEDED(hr)?1:0;

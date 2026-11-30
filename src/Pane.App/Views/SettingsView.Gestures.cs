@@ -248,6 +248,7 @@ public sealed partial class SettingsView
         G.TaskSwitchCommand => Strings.Settings_Gestures_SwitchWindow,
         G.OpenCommand o => string.Format(Strings.Settings_Gestures_OpenTarget, Path.GetFileName(o.Target) is { Length: > 0 } f ? f : o.Target),
         G.PauseGesturesCommand => Strings.Settings_Gestures_Pause,
+        G.ScreenshotCommand => Strings.Screenshot_Title,
         _ => Strings.Settings_Gestures_NoOp,
     };
 

@@ -20,6 +20,7 @@ public sealed partial class SettingsView
         if (ModuleGate.On(ModuleIds.Clipboard)) global.Add(ClipboardHotkeyRow(Strings.Common_Clipboard));
         if (ModuleGate.On(ModuleIds.Words)) global.Add(WordsHotkeyRow(s.Words.Hotkey, s.Launcher.Hotkey, Strings.Module_Words_Name));
         if (ModuleGate.On(ModuleIds.Memo)) global.Add(MemoHotkeyRow(s.Memo.Hotkey, s.Launcher.Hotkey, Strings.Memo_Title));
+        if (ModuleGate.On(ModuleIds.Screenshot)) global.Add(ScreenshotHotkeyRow(Strings.Screenshot_Title));
         if (ModuleGate.On(ModuleIds.Gestures))
         {
             try { global.Add(PauseHotkeyRow(app.GestureConfig.Settings.PauseHotkey)); }

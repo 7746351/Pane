@@ -77,20 +77,8 @@ internal sealed partial class ClipboardHistory
                 text=string.Join("\r\n",kind==ClipPasteAs.Paths?files:files.Select(Path.GetFileName));break;
             case ClipPasteAs.ImageFile when entry.Kind==ClipKind.Image:
                 if(!File.Exists(entry.ContentPath))throw new FileNotFoundException(Strings.Clipboard_ImageMissing);
-                string directory=Path.Combine(Path.GetTempPath(),"Pane","ClipboardImages");
-                Directory.CreateDirectory(directory);
-                foreach(var old in new DirectoryInfo(directory).EnumerateFiles("*.png")){
-                    try{if(old.LastWriteTimeUtc<DateTime.UtcNow.AddHours(-1))old.Delete();}
-                    catch(IOException){}catch(UnauthorizedAccessException){}
-                }
-                string name=Path.GetFileNameWithoutExtension(string.Format(Strings.Clipboard_ImageFileName,entry.CopiedAt.LocalDateTime));
-                for(int i=0;;i++){
-                    string path=Path.Combine(directory,(i==0?name:$"{name} ({i})")+".png");
-                    try{using var target=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None);
-                        using var source=File.OpenRead(entry.ContentPath);source.CopyTo(target);}
-                    catch(IOException e) when((e.HResult&0xffff) is 80 or 183){continue;}
-                    return entry with{Kind=ClipKind.Files,Files=[path],Text=null};
-                }
+                string imageFile=ClipboardImageFile.CopyForPaste(entry.ContentPath,entry.CopiedAt);
+                return entry with{Kind=ClipKind.Files,Files=[imageFile],Text=null};
             case ClipPasteAs.Hex or ClipPasteAs.Rgb when entry.Kind==ClipKind.Color:
                 string value=entry.Text!.Trim();int rgb;
                 if(value.StartsWith('#')){

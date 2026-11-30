@@ -19,9 +19,9 @@ internal static partial class Program
         if (!ok) throw new InvalidOperationException(label);
         checks++;
     }
-    static void Vectors()
+    static void Vectors(string? kdfFile=null)
     {
-        foreach (var item in JsonNode.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,"kdf-vectors.json")))!.AsArray())
+        foreach (var item in JsonNode.Parse(File.ReadAllBytes(kdfFile ?? Path.Combine(AppContext.BaseDirectory,"kdf-vectors.json")))!.AsArray())
         {
             var v = item!;
             string Field(string k) => (string)v[k]!;
@@ -324,6 +324,23 @@ internal static partial class Program
 
     static async Task Main(string[] args)
     {
+        if (args is ["--mobile-peer", var port, var peerRoot, var pictures, var kind])
+        {
+            try { await MobilePeer(ushort.Parse(port), peerRoot, pictures, kind); }
+            catch (Exception e) { Console.Error.WriteLine(e); Environment.ExitCode = 1; }
+            return;
+        }
+        if (args is ["--live-167",var binary167,var plans167,var vectors167])
+        {
+            try { await Live(binary167,plans167,mobileVectors:vectors167); }
+            catch(Exception e) { Console.Error.WriteLine(e); Environment.ExitCode=1; }
+            return;
+        }
+        if (args is [var command,var folder] && command is "--generate-167" or "--vectors-167")
+        {
+            CheckMobileVectors(folder,command=="--generate-167");
+            return;
+        }
         if (args is ["--153"])
         {
             MissingSettingDefaults153();

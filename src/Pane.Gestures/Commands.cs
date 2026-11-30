@@ -18,6 +18,7 @@ public interface ISystemOperations
     void Window(GestureTarget target, WindowAction action);
     void Open(string target);
     void Pause();
+    void Screenshot() { }
 }
 
 public sealed class CommandExecutor(ISystemOperations system) : IDisposable
@@ -54,6 +55,7 @@ public sealed class CommandExecutor(ISystemOperations system) : IDisposable
             case TaskSwitchCommand: WithKeys(() => Chord(new(KeyModifiers.Alt, 9))); break;
             case OpenCommand open: system.Open(open.Target); break;
             case PauseGesturesCommand: system.Pause(); break;
+            case ScreenshotCommand: system.Screenshot(); break;
             case DoNothingCommand: break;
             default: throw new NotSupportedException("未知命令");
         }

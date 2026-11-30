@@ -13,11 +13,12 @@ namespace Pane.Views;
 public sealed record TrayMenuState(string? UpdateVersion, IReadOnlyList<string> LauncherKeys, IReadOnlyList<string> ClipboardKeys,
     bool GesturesAvailable, bool GesturesPaused, IReadOnlyList<string> PauseKeys, bool ClipboardAvailable = true,
     bool LauncherAvailable = true, bool RenameAvailable = false,
-    bool TimerAvailable = false, string? TimerStatus = null);   // 058：定时关机能力在运行时列出；有定时时 TimerStatus =「23:00 关机 · 还剩 42 分钟」   // 055：停用的能力不列；RenameAvailable = 批量重命名启用、但启动器和超级面板都停用了
+    bool TimerAvailable = false, string? TimerStatus = null,
+    IReadOnlyList<string>? ScreenshotKeys = null);   // 截图（2026-11-27）：截图能力运行时给热键（如 Ctrl + F1）就列「截图」，null = 不列   // 058：定时关机能力在运行时列出；有定时时 TimerStatus =「23:00 关机 · 还剩 42 分钟」   // 055：停用的能力不列；RenameAvailable = 批量重命名启用、但启动器和超级面板都停用了
 
 public sealed partial class TrayMenuView : UserControl, IPanelView
 {
-    /// <summary>选了哪一项：update / launcher / clipboard / rename / timer / timer-cancel / settings / pause / exit。菜单先收起，App 再执行。</summary>
+    /// <summary>选了哪一项：update / launcher / clipboard / screenshot / rename / timer / timer-cancel / settings / pause / exit。菜单先收起，App 再执行。</summary>
     public event EventHandler<string>? Invoked;
     public event EventHandler<Size>? SizeRequested;
     public event EventHandler? CloseRequested;
@@ -49,6 +50,8 @@ public sealed partial class TrayMenuView : UserControl, IPanelView
         ClipboardItem.Visibility = state.ClipboardAvailable ? Visibility.Visible : Visibility.Collapsed;   // 剪贴板关了就不列这一项（033）
         LauncherItem.Visibility = state.LauncherAvailable ? Visibility.Visible : Visibility.Collapsed;
         RenameItem.Visibility = state.RenameAvailable ? Visibility.Visible : Visibility.Collapsed;
+        ScreenshotItem.Visibility = state.ScreenshotKeys is null ? Visibility.Collapsed : Visibility.Visible;
+        Keys(ScreenshotKeys, state.ScreenshotKeys ?? []);
         TimerItem.Visibility = state.TimerAvailable ? Visibility.Visible : Visibility.Collapsed;
         TimerText.Text = state.TimerStatus ?? Strings.Tray_TimerOpen;
         TimerCancelItem.Visibility = state.TimerAvailable && state.TimerStatus is not null ? Visibility.Visible : Visibility.Collapsed;

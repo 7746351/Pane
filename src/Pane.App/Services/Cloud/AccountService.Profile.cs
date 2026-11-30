@@ -64,8 +64,13 @@ internal sealed partial class AccountService
         var group = await Send(HttpMethod.Get, "member/group", t);
         return new((string)group["number"]!, (string?)group["url"], (string)group["code"]!);
     });
-    static IReadOnlyList<CloudDevice> ReadDevices(JsonNode devices) => devices.AsArray().Select(d =>
-        new CloudDevice((string)d!["id"]!, (string)d["name"]!, (bool)d["current"]!, Time(d["first_seen_at"]!), Time(d["last_seen_at"]!))).ToArray();
+    internal IReadOnlyList<CloudDevice> LoginDevices => session["devices"] is JsonArray devices ? ReadDevices(devices) : [];
+
+    internal static IReadOnlyList<CloudDevice> ReadDevices(JsonNode devices) => devices.AsArray().Select(d =>
+        new CloudDevice((string)d!["id"]!, (string)d["name"]!, (bool)d["current"]!, Time(d["first_seen_at"]!), Time(d["last_seen_at"]!))
+        {
+            Kind = d["kind"]?.ToString() switch { "ios" => DeviceKind.Ios, "web" => DeviceKind.Web, _ => DeviceKind.Windows }
+        }).ToArray();
     static string DevicePath(string id) => "devices/" + Uri.EscapeDataString(id);
     public Task<CloudResult<IReadOnlyList<CloudDevice>>> GetDevicesAsync(CancellationToken ct) =>
         Run<IReadOnlyList<CloudDevice>>(ct, async t => ReadDevices((await Send(HttpMethod.Get, "devices", t))["devices"]!));

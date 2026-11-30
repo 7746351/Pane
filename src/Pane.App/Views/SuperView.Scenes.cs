@@ -24,7 +24,7 @@ public sealed partial class SuperView
     int appCount;
 
     /// <summary>
-    /// 常用面板的小工具和「添加」（148）：clipboard / memo（新建一条）/ files（文件窗口）/ launcher / settings（设置 → 超级面板）。
+    /// 常用面板的小工具和「添加」（148）：clipboard / screenshot（截图，2026-11-27）/ memo（新建一条）/ files（文件窗口）/ launcher / settings（设置 → 超级面板）。
     /// 面板先收起，宿主再打开对应的窗口。
     /// </summary>
     public event Action<string>? OpenTool;
@@ -135,12 +135,13 @@ public sealed partial class SuperView
     // ---------------- 常用面板 ----------------
 
     static readonly (string Id, string Module, string Glyph)[] Tools =
-        [("clipboard", ModuleIds.Clipboard, "clipboard"), ("memo", ModuleIds.Memo, "note"), ("files", ModuleIds.Launcher, "folder"), ("launcher", ModuleIds.Launcher, "search")];
+        [("clipboard", ModuleIds.Clipboard, "clipboard"), ("screenshot", ModuleIds.Screenshot, "scissors"), ("memo", ModuleIds.Memo, "note"), ("files", ModuleIds.Launcher, "folder"), ("launcher", ModuleIds.Launcher, "search")];
 
     static string ToolName(string id) => id switch
     {
         "clipboard" => Strings.Common_Clipboard,
         "memo" => Strings.SuperPanel_NewMemo,
+        "screenshot" => Strings.Screenshot_Title,
         "files" => Strings.SuperPanel_FileSearch,
         _ => Strings.Common_Launcher,
     };
@@ -205,16 +206,17 @@ public sealed partial class SuperView
             Grid.SetRow(line, grid.RowDefinitions.Count - 1);
             Grid.SetColumnSpan(line, 4);
             grid.Children.Add(line);
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            int r = grid.RowDefinitions.Count - 1;
+            int r = grid.RowDefinitions.Count;
             for (int i = 0; i < tools.Count; i++)
             {
+                // 一行 4 个，多了换行（截图加进来以后最多 5 个）
+                if (i % 4 == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 var id = tools[i].Id;
                 var tool = new StackPanel { Padding = new Thickness(2, 8, 2, 6), Spacing = 5, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
                 tool.Children.Add(new PaneIcon { Glyph = tools[i].Glyph, Width = 19, Height = 19, HorizontalAlignment = HorizontalAlignment.Center, Foreground = Text1Proto.Foreground });
                 tool.Children.Add(new TextBlock { Text = ToolName(id), HorizontalAlignment = HorizontalAlignment.Center, FontFamily = Text3Proto.FontFamily, FontSize = Text3Proto.FontSize, Foreground = Text1Proto.Foreground });
-                Grid.SetRow(tool, r);
-                Grid.SetColumn(tool, i);
+                Grid.SetRow(tool, r + i / 4);
+                Grid.SetColumn(tool, i % 4);
                 grid.Children.Add(tool);
                 AddSceneItem(tool, () => { CloseRequested?.Invoke(this, EventArgs.Empty); OpenTool?.Invoke(id); return Task.CompletedTask; });
             }
@@ -288,11 +290,12 @@ public sealed partial class SuperView
         int n = sceneItems.Count, i = Math.Max(0, sceneSelected);
         if (n == 0) return;
         if (scene == Scene.Dialog) { if (i + dir >= 0 && i + dir < n) SceneSelect(i + dir); return; }
-        int appRows = (appCount + 3) / 4;
-        int row = i < appCount ? i / 4 : appRows, col = i < appCount ? i % 4 : i - appCount;
+        // 小工具也按一行 4 个排（截图加进来以后可能两行）
+        int appRows = (appCount + 3) / 4, tools = n - appCount, toolRows = (tools + 3) / 4;
+        int row = i < appCount ? i / 4 : appRows + (i - appCount) / 4, col = i < appCount ? i % 4 : (i - appCount) % 4;
         int to = row + dir;
-        if (to < 0 || to > appRows || to == appRows && n == appCount) return;
-        SceneSelect(to == appRows ? appCount + Math.Min(col, n - appCount - 1) : Math.Min(to * 4 + col, appCount - 1));
+        if (to < 0 || to >= appRows + toolRows) return;
+        SceneSelect(to < appRows ? Math.Min(to * 4 + col, appCount - 1) : appCount + Math.Min((to - appRows) * 4 + col, tools - 1));
     }
 
     bool SceneKey(VirtualKey key, bool ctrl)

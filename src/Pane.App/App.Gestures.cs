@@ -17,6 +17,7 @@ public sealed partial class App
     void StartGestures(string data){
         string path=Path.Combine(data,"gestures.json");
         gestureService=new(GestureConfigStore.LoadOrDefaults(path),Environment.GetEnvironmentVariable("PANE_OBSERVE")=="1",data);
+        gestureService.ScreenshotRequested+=()=>queue.TryEnqueue(()=>Screenshot?.Request(ScreenshotSource.Gesture));
         gestureService.StateChanged+=(_,_)=>queue.TryEnqueue(()=>{
             if(closing||gestureService==null)return;bool paused=gestureService.IsPaused;if(shell!=null)shell.GesturesPaused=paused;
             if(paused!=wasPaused){wasPaused=paused;gestures?.Hint(new(GestureHintKind.Notice,[],CommandName:paused?Strings.Gestures_Paused:Strings.Gestures_Resumed));}
@@ -39,7 +40,7 @@ public sealed partial class App
             }
         }catch(OperationCanceledException) when(token.IsCancellationRequested){}
     }
-    void ApplySuperSettings(){var s=Store.Current.SuperPanel;gestureService?.ConfigureSuperPanel(superModule?(int)s.TriggerButton:0,s.HoldMilliseconds,s.PauseInFullscreen,s.DisabledPrograms);}
+    void ApplySuperSettings(){var s=Store.Current.SuperPanel;gestureService?.ConfigureSuperPanel(superModule && screenshot?.Busy!=true?(int)s.TriggerButton:0,s.HoldMilliseconds,s.PauseInFullscreen,s.DisabledPrograms);}
     void ApplyGestureDisplay(){if(gestureService==null||gestures==null)return;var s=gestureService.Config.Settings;gestures.ShowTrail=s.ShowTrail;gestures.FadeTrail=s.FadeTrail;gestures.ShowHint=s.ShowCommandName;}
     void DrainTrail(){if(gestureService==null)return;while(gestureService.Trail.TryRead(out var p)){
         if(gestures==null)continue;

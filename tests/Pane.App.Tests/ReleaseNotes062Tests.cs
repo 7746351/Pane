@@ -30,22 +30,49 @@ internal static class ReleaseNotes062Tests
             void Write(string name,string value)=>File.WriteAllText(Path.Combine(source,name),value);
             Write("old.json","{\"version\":\"0.1.1\",\"items\":[{\"kind\":\"fixed\",\"text\":\"旧修复\"}]}");
             Write("next.json","{\"items\":[]}");
-            async Task<(int Code,string Text)> Build()
+            async Task<(int Code,string Text)> Build(string version="0.1.2")
             {
                 var start=new ProcessStartInfo("powershell.exe"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
-                foreach(var arg in new[]{"-NoProfile","-ExecutionPolicy","RemoteSigned","-File",Path.Combine(repo,"scripts","release-notes.ps1"),"-Source",source,"-Output",output,"-Version","0.1.2","-Date","2026-11-05"})start.ArgumentList.Add(arg);
+                foreach(var arg in new[]{"-NoProfile","-ExecutionPolicy","RemoteSigned","-File",Path.Combine(repo,"scripts","release-notes.ps1"),"-Source",source,"-Output",output,"-Version",version,"-Date","2026-11-05"})start.ArgumentList.Add(arg);
                 using var process=Process.Start(start)!;var stdout=process.StandardOutput.ReadToEndAsync();var stderr=process.StandardError.ReadToEndAsync();await process.WaitForExitAsync();return(process.ExitCode,await stdout+await stderr);
             }
             var firstBuild=await Build();Check(firstBuild.Code==0,"empty next build: "+firstBuild.Text);
             using(var json=JsonDocument.Parse(File.ReadAllText(Path.Combine(output,"catalog.json")) ))Check(json.RootElement.GetArrayLength()==1,"empty next omitted");
+
+            // 发版后取同一版的归档，后续 next.json 可以继续写下一版。
+            string notesDir = Path.Combine(repo,"src","Pane.App","ReleaseNotes");
+            string releaseSource = Path.Combine(notesDir,"1.3.0.json");
+            if (!File.Exists(releaseSource)) releaseSource = Path.Combine(notesDir,"next.json");
+            File.Copy(releaseSource,Path.Combine(source,Path.GetFileName(releaseSource)),true);
+            var releaseBuild = await Build("1.3.0");
+            Check(releaseBuild.Code==0,"1.3.0 release build: "+releaseBuild.Text);
+            string releaseBody = File.ReadAllText(Path.Combine(output,"release-notes.md"));
+            using (var releaseJson = JsonDocument.Parse(File.ReadAllText(releaseSource)))
+            {
+                var expected = releaseJson.RootElement.GetProperty("items").EnumerateArray()
+                    .Select(item => new ReleaseNoteItem(
+                        Enum.Parse<ReleaseNoteKind>(item.GetProperty("kind").GetString()!,true),
+                        item.GetProperty("text").GetString()!,
+                        item.TryGetProperty("highlight",out var flag) && flag.ValueKind==JsonValueKind.True))
+                    .OrderBy(item => item.Kind).ThenByDescending(item => item.Highlight)
+                    .Select(item => (item.Kind,item.Text)).ToArray();
+                var releaseNotes = ReleaseNotesCatalog.ParseMarkdown(releaseBody,"1.3.0",DateTimeOffset.Now);
+                Check(expected.Length > 0 && releaseNotes?.Items.Count == expected.Length &&
+                    releaseNotes.Items.Select(i=>(i.Kind,i.Text)).SequenceEqual(expected),
+                    "1.3.0 parser returns every source entry in display order with exact kind and text");
+                var withDownloadBullet = ReleaseNotesCatalog.ParseMarkdown(releaseBody+"\n- 下载说明中的列表项","1.3.0",DateTimeOffset.Now);
+                Check(withDownloadBullet?.Items.Count == expected.Length,"download bullets do not change the source entry count");
+            }
             string next="{\"items\":[{\"kind\":\"fixed\",\"text\":\"修复文字\"},{\"kind\":\"new\",\"text\":\"新增文字\",\"highlight\":true},{\"kind\":\"improved\",\"text\":\"改进文字\"}]}";
             Write("next.json",next);Check((await Build()).Code==0,"populated next build");
             var stamped=new ReleaseNotesCatalog([("generated",()=>File.OpenRead(Path.Combine(output,"catalog.json")))],log.Add).Find("0.1.2");
             Check(stamped?.Date==new DateOnly(2026,11,5)&&stamped.Items.Count==3,"version and date stamped");
             string md=File.ReadAllText(Path.Combine(output,"release-notes.md"));
-            var parsed=ReleaseNotesCatalog.ParseMarkdown(md,"0.1.2",new DateTimeOffset(2026,11,5,0,0,0,TimeSpan.Zero));
-            Check(parsed!=null&&parsed.Items.Select(i=>(i.Kind,i.Text)).SequenceEqual(stamped!.Items.OrderBy(i=>i.Kind).Select(i=>(i.Kind,i.Text))),"markdown roundtrip kind/text");
-            Check(md.StartsWith("## 新增")&&md.IndexOf("## 改进")<md.IndexOf("## 修复"),"section order");
+            const string expectedUpdates = "## 新增\n\n- 新增文字\n\n## 改进\n\n- 改进文字\n\n## 修复\n\n- 修复文字\n\n## 下载与校验\n\n";
+            Check(md.StartsWith(expectedUpdates+"<details>\n<summary><b>下载哪个文件</b></summary>",StringComparison.Ordinal),"grouped updates before download instructions");
+            const string legacyBody = "## 新增\n- 新增文字\n## 改进\n- 改进文字\n## 修复\n- 修复文字";
+            var parsed=ReleaseNotesCatalog.ParseMarkdown(legacyBody,"0.1.2",new DateTimeOffset(2026,11,5,0,0,0,TimeSpan.Zero));
+            Check(parsed!=null&&parsed.Items.Select(i=>(i.Kind,i.Text)).SequenceEqual(stamped!.Items.OrderBy(i=>i.Kind).Select(i=>(i.Kind,i.Text))),"legacy markdown kind/text");
             Check(ReleaseNotesCatalog.ParseMarkdown("\n## 新增  \n\n* 新内容\n## 未知\n- 忽略\n## 修复\n- 修复内容","0.1.2",DateTimeOffset.Now)?.Items.Count==2,"tolerant old headings and unknown section");
             Check(ReleaseNotesCatalog.ParseMarkdown("没有标题\n- 历史说明","0.1.178",DateTimeOffset.Now)==null,"unstructured old body");
             foreach(var bad in new[]{next.Replace("fixed","invalid"),next.Replace("修复文字"," "),next.Replace("{\"items\"","{\"version\":\"0.1.2\",\"items\"")})

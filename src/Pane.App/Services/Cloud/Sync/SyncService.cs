@@ -100,7 +100,7 @@ internal sealed partial class SyncService : ISyncService, IClipboardCloud, IAsyn
             edits.Clear();
             store.OtherCounts = new Dictionary<string,int>();
             store.OtherCommands = [];
-            OtherDevices = [];
+            OtherDevices = token == null ? [] : account.LoginDevices.Where(d => !d.Current).ToArray();
             if (token == null)
             {
                 bool expired = options.Enabled && account.State == AccountState.NeedsSignIn;
@@ -242,7 +242,7 @@ internal sealed partial class SyncService : ISyncService, IClipboardCloud, IAsyn
     {
         var devices = await account.GetDevicesAsync(ct);
         ct.ThrowIfCancellationRequested();
-        OtherDevices = devices.Value?.Where(d => !d.Current).ToArray() ?? [];
+        if (devices.Value != null) OtherDevices = devices.Value.Where(d => !d.Current).ToArray();
         clipboard.History?.StorageNotify();
         return devices.Ok;
     }

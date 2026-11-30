@@ -17,3 +17,8 @@ out/
 
 # Claude Code 本机权限设置（不进 git）
 .claude/settings.local.json
+
+/ios/*.xcodeproj/
+/ios/shots/
+/ios/PaneKit/.build/
+/ios/PaneKit/.swiftpm/

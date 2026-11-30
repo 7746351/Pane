@@ -32,6 +32,7 @@ public readonly record struct KeyChord(KeyModifiers Modifiers, ushort VirtualKey
 [JsonDerivedType(typeof(TaskSwitchCommand), "TaskSwitch")]
 [JsonDerivedType(typeof(OpenCommand), "Open")]
 [JsonDerivedType(typeof(PauseGesturesCommand), "PauseGestures")]
+[JsonDerivedType(typeof(ScreenshotCommand), "Screenshot")]
 [JsonDerivedType(typeof(DoNothingCommand), "DoNothing")]
 public abstract record GestureCommand;
 public sealed record HotkeyCommand(IReadOnlyList<KeyChord> Chords) : GestureCommand;       // 多个即连续按键
@@ -45,6 +46,7 @@ public enum VolumeAction { Up, Down, ToggleMute, WheelAdjust }                  
 public sealed record TaskSwitchCommand : GestureCommand;                                    // 修饰感知
 public sealed record OpenCommand(string Target) : GestureCommand;                           // 程序、文件或网址
 public sealed record PauseGesturesCommand : GestureCommand;
+public sealed record ScreenshotCommand : GestureCommand;
 public sealed record DoNothingCommand : GestureCommand;
 
 public enum AppRuleMode { InheritAndOverride, Disabled }

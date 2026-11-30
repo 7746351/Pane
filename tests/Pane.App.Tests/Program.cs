@@ -24,6 +24,7 @@ static class Program
    try {int total=SetupLaunchTests.Run();total+=await SetupTests.Run(fixture);total+=UninstallTests.Run();total+=await UpdateTests.Run();total+=await MirrorUpdateTests.Run();total+=await SetupFailureTests.Run(fixture);total+=await SetupLinkTests.Run(fixture);
    Console.WriteLine($"PASS setup suites assertions={total}");}catch(Exception error){Console.WriteLine(error);Environment.ExitCode=1;}return;
   }
+  checks+=FontTests.CheckFallback();
   foreach(var failure in new[]{SelectionFailure.None,SelectionFailure.Empty,SelectionFailure.Unsupported,SelectionFailure.Elevated,SelectionFailure.Timeout}){
    var fake=new Fake{Failure=failure};var reader=new SelectionReader(fake,()=>false);var result=await reader.ReadAsync(default);Check(result.Failure==failure,"direct failure "+failure);Check(fake.Calls.SequenceEqual(["direct"]),"no clipboard");
   }

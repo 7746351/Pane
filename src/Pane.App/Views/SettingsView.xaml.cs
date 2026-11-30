@@ -50,6 +50,7 @@ public sealed partial class SettingsView : UserControl, IPanelView
             new("clipboard", Strings.Settings_Clipboard, "clipboard", Strings.Settings_Clipboard_Description, RenderClipboard, ModuleIds.Clipboard, "input"),
             new("words", Strings.Module_Words_Name, "words", Strings.Settings_Words_Description, RenderWords, ModuleIds.Words, "input"),
             new("memo", Strings.Memo_Title, "note", Strings.Settings_Memo_Description, RenderMemo, ModuleIds.Memo, "input"),
+            new("screenshot", Strings.Screenshot_Title, "scissors", Strings.Settings_Screenshot_Description, RenderScreenshot, ModuleIds.Screenshot, "input"),   // 截图（2026-11-27，165）
             new("ai", "AI", "ai", Strings.Settings_Ai_Description, RenderAi, ModuleIds.Ai, "input"),
             new("gesture", Strings.Settings_Gestures, "gesture", Strings.Settings_Gestures_Description, RenderGesture, ModuleIds.Gestures, "mouse"),
             new("superpanel", Strings.Settings_SuperPanel, "pointer", Strings.Settings_SuperPanel_Description, RenderSuper, ModuleIds.SuperPanel, "mouse"),

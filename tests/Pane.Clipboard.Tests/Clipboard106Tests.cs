@@ -127,7 +127,19 @@ static partial class Program
             Check(Read(()=>BitConverter.ToInt32(Raw(Format("Preferred DropEffect")))==1),"文件首选复制");
             File.Delete(paths[0]);
             try{As(files,ClipPasteAs.Paths);Check(false,"缺失文件");}catch(FileNotFoundException){Check(true,"缺失文件有说明");}
-            var image=history.Snapshot()[0];File.Delete(image.ContentPath!);
+            var image=history.Snapshot()[0];
+            string shot=Path.Combine(root,"screenshot.png");
+            File.WriteAllBytes(shot,Png(18,11,165));
+            using var listener=new WindowsClipboardSource(store,false);
+            listener.Captured+=source.Emit;
+            listener.Start();
+            Check(NativeClip.PaneClipWrite(null,shot,null,0,ClipboardWriteMode.Screenshot)==1,"写入截图");
+            Check(Read(()=>NativeClip.IsClipboardFormatAvailable(Format("PNG"))&&NativeClip.IsClipboardFormatAvailable(8)),"截图 PNG 和 DIB");
+            var screenshot=ReadContent();
+            Check(!screenshot.Own && screenshot.Source=="截图","截图来源标记");
+            Check(SpinWait.SpinUntil(()=>history.Snapshot().Count(e=>e.Source=="截图" && e.Kind==ClipKind.Image)==1,3000),"历史保留一张截图");
+            listener.Stop();
+            File.Delete(image.ContentPath!);
             try{As(image,ClipPasteAs.ImageFile);Check(false,"缺失图片");}catch(FileNotFoundException){Check(true,"缺失图片有说明");}
         }
         Check(!Directory.EnumerateFiles(Path.GetDirectoryName(index)!,"*.rich").Any(),"编辑后清理格式文件");

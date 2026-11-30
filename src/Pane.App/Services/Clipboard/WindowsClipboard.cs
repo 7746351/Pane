@@ -68,9 +68,11 @@ internal sealed class WindowsClipboardCapture(SettingsStore settings):IClipboard
         string program=Program;
         // 写入方的临时 owner 窗口会销毁，单独的来源格式只负责归属，不抑制历史。
         if(Has("Pane.SourceClipboard")||Has("Pane.OwnClipboard")){program="Pane.exe";display="Pane";path=Environment.ProcessPath??"";}
+        bool screenshot=Has("Pane.ScreenshotClipboard");
+        if(screenshot){program="Pane.exe";display="截图";path=Environment.ProcessPath??"";}
         return new(Program:program,Source:string.IsNullOrWhiteSpace(display)?program:display,
             Own:Has("Pane.OwnClipboard"),Exclude:Has("ExcludeClipboardContentFromMonitorProcessing"),
-            History:Flag("CanIncludeInClipboardHistory"),Cloud:Flag("CanUploadToCloudClipboard"));
+            History:Flag("CanIncludeInClipboardHistory"),Cloud:Flag("CanUploadToCloudClipboard"),Screenshot:screenshot);
     }
     public string Kind=>NativeClip.IsClipboardFormatAvailable(15)?"files":
         Has("PNG")||NativeClip.IsClipboardFormatAvailable(17)||NativeClip.IsClipboardFormatAvailable(8)?"image":
@@ -167,7 +169,8 @@ internal sealed class WindowsClipboardWriter(Action<ClipEntry,ClipboardWriteMode
         if(NativeClip.PaneClipWriteFormats(text,image,files,files?.Length??0,mode,formats?.Html,formats?.Html.Length??0,formats?.Rtf,formats?.Rtf.Length??0)!=1)throw new TimeoutException(Strings.Clipboard_WriteFailed);
     }
 }
-internal sealed class ClipboardAttachmentActions(ILauncherAttachmentActions other,Action<ClipEntry,ClipboardWriteMode,bool>? write=null):ILauncherAttachmentActions
+internal sealed class ClipboardAttachmentActions(ILauncherAttachmentActions other,Action<ClipEntry,ClipboardWriteMode,bool>? write=null,
+    Func<string,string,int>? saveDialog=null):ILauncherAttachmentActions
 {
     public Task RunAsync(string actionId,ClipEntry attachment,CancellationToken token)
     {
@@ -175,7 +178,12 @@ internal sealed class ClipboardAttachmentActions(ILauncherAttachmentActions othe
         return Sta.Run(()=>{token.ThrowIfCancellationRequested();
             switch(actionId){
                 case "copy-image":(write??WindowsClipboardWriter.Write)(attachment,ClipboardWriteMode.UserCopy,false);break;
-                case "save-image":if(attachment.ContentPath==null)throw new InvalidDataException(Strings.Clipboard_ImageMissing);if(NativeClip.PaneClipSaveDialog(attachment.ContentPath,string.Format(Strings.Clipboard_ImageFileName, (object?)(attachment.CopiedAt.LocalDateTime)))==0)throw new IOException(Strings.Clipboard_SaveImageFailed);break;
+                case "save-image":
+                    if(!File.Exists(attachment.ContentPath))throw new FileNotFoundException(Strings.Clipboard_ImageMissing);
+                    string name;
+                    using(var source=File.OpenRead(attachment.ContentPath))name=ClipboardImageFile.FileName(source,attachment.CopiedAt);
+                    if((saveDialog??NativeClip.PaneClipSaveDialog)(attachment.ContentPath,name)==0)throw new IOException(Strings.Clipboard_SaveImageFailed);
+                    break;
                 default:throw new NotSupportedException(actionId);
             }return true;
         });

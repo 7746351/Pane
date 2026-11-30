@@ -40,14 +40,14 @@ public sealed partial class SettingsView
     static readonly (string Key, string Label)[] CommandKinds =
     [
         ("hotkey", Strings.Settings_Gestures_CommandHotkey), ("window", Strings.Settings_Gestures_CommandWindow), ("volume", Strings.Settings_Gestures_CommandVolume), ("open", Strings.Settings_Gestures_CommandOpen), ("run", Strings.Settings_Gestures_Run),
-        ("text", Strings.Settings_Gestures_SendText), ("search", Strings.Settings_Gestures_CommandWebSearch), ("task", Strings.Settings_Gestures_SwitchWindow), ("pause", Strings.Settings_Gestures_Pause), ("none", Strings.Settings_Gestures_NoOp),
+        ("text", Strings.Settings_Gestures_SendText), ("search", Strings.Settings_Gestures_CommandWebSearch), ("task", Strings.Settings_Gestures_SwitchWindow), ("pause", Strings.Settings_Gestures_Pause), ("screenshot", Strings.Screenshot_Title), ("none", Strings.Settings_Gestures_NoOp),
     ];
 
     static string KindOf(G.GestureCommand c) => c switch
     {
         G.HotkeyCommand => "hotkey", G.WindowCommand => "window", G.VolumeCommand => "volume", G.OpenCommand => "open",
         G.RunCommand => "run", G.SendTextCommand => "text", G.WebSearchCommand => "search", G.TaskSwitchCommand => "task",
-        G.PauseGesturesCommand => "pause", _ => "none",
+        G.PauseGesturesCommand => "pause", G.ScreenshotCommand => "screenshot", _ => "none",
     };
 
     G.GestureCommand NewCommand(string kind) => kind switch
@@ -62,6 +62,7 @@ public sealed partial class SettingsView
         "search" => new G.WebSearchCommand(app.Store.Current.Launcher.SearchEngines.FirstOrDefault(e => e.Keyword == app.Store.Current.Launcher.DefaultEngine)?.UrlTemplate ?? "https://www.bing.com/search?q={query}"),
         "task" => new G.TaskSwitchCommand(),
         "pause" => new G.PauseGesturesCommand(),
+        "screenshot" => new G.ScreenshotCommand(),   // 截图（2026-11-27，165）：没有参数，截图能力停用时手势照常识别、什么都不做
         _ => new G.DoNothingCommand(),
     };
 

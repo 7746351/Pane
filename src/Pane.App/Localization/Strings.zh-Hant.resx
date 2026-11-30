@@ -266,7 +266,7 @@
   <data name="Settings_Account_Renew" xml:space="preserve"><value>續費</value></data>
   <data name="Settings_Account_Buy" xml:space="preserve"><value>購買</value></data>
   <data name="Settings_Account_Traffic" xml:space="preserve"><value>本月流量</value></data>
-  <data name="Settings_Account_TrafficDescription" xml:space="preserve"><value>同步和從「Pane 雲」下載更新共用，{0} 重置</value></data>
+  <data name="Settings_Account_TrafficDescription" xml:space="preserve"><value>同步和從「Pane 雲」下載更新共用，{0}重置</value></data>
   <data name="Settings_Account_Storage" xml:space="preserve"><value>雲端圖片</value></data>
   <data name="Settings_Account_StorageDescription" xml:space="preserve"><value>已固定或加了標籤的圖片原圖</value></data>
   <data name="Settings_Account_Redeem" xml:space="preserve"><value>兌換碼</value></data>
@@ -524,7 +524,7 @@
   <data name="Files_MetaModified" xml:space="preserve"><value>修改</value></data>
   <data name="Files_MetaSize" xml:space="preserve"><value>大小</value></data>
   <data name="Files_MetaType" xml:space="preserve"><value>類型</value></data>
-  <data name="Files_MonthDay" xml:space="preserve"><value>{0} 月 {1} 日</value></data>
+  <data name="Files_MonthDay" xml:space="preserve"><value>{0}月{1}日</value></data>
   <data name="Files_NotFound" xml:space="preserve"><value>未找到「{0}」
 請嘗試其他關鍵字，或在左側切換分類</value></data>
   <data name="Files_Preview" xml:space="preserve"><value>預覽</value></data>
@@ -537,7 +537,7 @@
   <data name="Files_SortModified" xml:space="preserve"><value>按修改時間</value></data>
   <data name="Files_SortRelevance" xml:space="preserve"><value>按相關度</value></data>
   <data name="Files_TodayTime" xml:space="preserve"><value>今天 {0}</value></data>
-  <data name="Files_YearMonthDay" xml:space="preserve"><value>{0} 年 {1} 月 {2} 日</value></data>
+  <data name="Files_YearMonthDay" xml:space="preserve"><value>{0}年{1}月{2}日</value></data>
   <data name="Files_YesterdayTime" xml:space="preserve"><value>昨天 {0}</value></data>
   <data name="FolderJump_Empty" xml:space="preserve"><value>沒有開啟的檔案總管視窗，也沒有最近使用的資料夾</value></data>
   <data name="FolderJump_Explorer" xml:space="preserve"><value>已開啟的檔案總管視窗</value></data>
@@ -972,7 +972,7 @@
   <data name="Settings_About_UninstallButton" xml:space="preserve"><value>解除安裝…</value></data>
   <data name="Settings_About_Description" xml:space="preserve"><value>版本、資料位置和開源元件</value></data>
   <data name="Settings_About_DescriptionTagline" xml:space="preserve"><value>Windows 上的啟動器、滑鼠手勢和剪貼簿工具</value></data>
-  <data name="Settings_About_FontLicense" xml:space="preserve"><value>使用本機已安裝的字型，不隨程式分發；未安裝時使用微軟雅黑</value></data>
+  <data name="Settings_About_FontLicense" xml:space="preserve"><value>版權歸小米科技有限責任公司所有；官方安裝包內建常用字，授權條款見安裝目錄中的 ThirdParty\MiSans-LICENSE.pdf 和 MiSans-NOTICE.txt</value></data>
   <data name="Settings_About_Information" xml:space="preserve"><value>資訊</value></data>
   <data name="Settings_About_License" xml:space="preserve"><value>開源許可</value></data>
   <data name="Settings_About_LicenseDescription" xml:space="preserve"><value>GPL-3.0（附加許可：可與微軟執行庫一起分發）；原始碼在 GitHub</value></data>
@@ -1166,7 +1166,7 @@
   <data name="Settings_Font_Family" xml:space="preserve"><value>字族名</value></data>
   <data name="Settings_Font_FamilyDescription" xml:space="preserve"><value>留空則使用預設字型；按 Enter 儲存</value></data>
   <data name="Settings_Font_FamilyPlaceholder" xml:space="preserve"><value>字族名，如 HarmonyOS Sans SC</value></data>
-  <data name="Settings_Font_InstallDescription" xml:space="preserve"><value>MiSans 不隨 Pane 分發；如需使用，請從小米官網下載安裝後在此選擇</value></data>
+  <data name="Settings_Font_InstallDescription" xml:space="preserve"><value>官方安裝包已內建 MiSans 常用字；已安裝完整版 MiSans VF 時優先使用完整版。如需完整字庫，請從小米官網下載安裝</value></data>
   <data name="Settings_Font_JhengHei" xml:space="preserve"><value>微軟正黑體</value></data>
   <data name="Settings_Font_Loading" xml:space="preserve"><value>正在讀取本機字型…</value></data>
   <data name="Settings_Font_Local" xml:space="preserve"><value>本機字型</value></data>
@@ -1711,7 +1711,7 @@
   <data name="Update_AvailableVersion" xml:space="preserve"><value>發現新版本 {0}</value></data>
   <data name="Update_CheckedHoursAgo" xml:space="preserve"><value>{0} 小時前檢查過</value></data>
   <data name="Update_CheckedMinutesAgo" xml:space="preserve"><value>{0} 分鐘前檢查過</value></data>
-  <data name="Update_CheckedOn" xml:space="preserve"><value>{0:M 月 d 日}檢查過</value></data>
+  <data name="Update_CheckedOn" xml:space="preserve"><value>{0:M月d日}檢查過</value></data>
   <data name="Update_Checking" xml:space="preserve"><value>檢查中…</value></data>
   <data name="Update_CheckNow" xml:space="preserve"><value>檢查更新</value></data>
   <data name="Update_CheckTimeout" xml:space="preserve"><value>連線 GitHub 逾時，請稍後重試</value></data>
@@ -1953,7 +1953,7 @@
   <data name="Update_UseGitHub" xml:space="preserve"><value>改用 GitHub</value></data>
   <data name="Update_FromGitHub" xml:space="preserve"><value>從 GitHub 下載</value></data>
   <data name="Update_FromMirror" xml:space="preserve"><value>從 Mirror酱 下載</value></data>
-  <data name="Update_ReleasedOn" xml:space="preserve"><value>{0:M 月 d 日}釋出</value></data>
+  <data name="Update_ReleasedOn" xml:space="preserve"><value>{0:M月d日}釋出</value></data>
   <data name="Update_Changelog" xml:space="preserve"><value>更新日誌</value></data>
   <data name="Update_ChangelogDescription" xml:space="preserve"><value>{0} 以來每個版本的更新內容</value></data>
   <data name="Update_ChangelogOpen" xml:space="preserve"><value>查看</value></data>
@@ -2077,7 +2077,7 @@
   <data name="Clipboard_OriginalDownloading" xml:space="preserve"><value>正在下載原圖 {0}</value></data>
   <data name="Clipboard_OriginalExpired" xml:space="preserve"><value>原圖已過期，只剩縮圖</value></data>
   <data name="Clipboard_OriginalNotSynced" xml:space="preserve"><value>原圖未同步，只能在{0}上貼上</value></data>
-  <data name="Clipboard_OriginalQuota" xml:space="preserve"><value>本月流量已用完，下月 1 日後可下載原圖</value></data>
+  <data name="Clipboard_OriginalQuota" xml:space="preserve"><value>本月流量已用完，下月1日後可下載原圖</value></data>
   <data name="Clipboard_OtherDevice" xml:space="preserve"><value>其他裝置</value></data>
   <data name="Image_Title" xml:space="preserve"><value>識別圖片</value></data>
   <data name="Image_OpenHint" xml:space="preserve"><value>識別圖片（Ctrl+B）</value></data>
@@ -2094,4 +2094,56 @@
 關閉視窗後不再保留</value></data>
   <data name="Image_QuestionPlaceholder" xml:space="preserve"><value>問點關於這張圖的…</value></data>
   <data name="Launcher_RecognizeImageDescription" xml:space="preserve"><value>用 AI 識別文字、描述圖片</value></data>
+  <data name="Screenshot_Title" xml:space="preserve"><value>截圖</value></data>
+  <data name="Module_Screenshot_Description" xml:space="preserve"><value>凍結螢幕後框選區域或吸附視窗，標註後複製、儲存，或貼在螢幕上</value></data>
+  <data name="Module_Screenshot_WithAi" xml:space="preserve"><value>截完可以直接「識別圖片」</value></data>
+  <data name="Module_Screenshot_WithClipboard" xml:space="preserve"><value>複製的截圖進剪貼簿歷史，來源記「截圖」</value></data>
+  <data name="Settings_Screenshot_Description" xml:space="preserve"><value>熱鍵、儲存位置</value></data>
+  <data name="Settings_Screenshot_HotkeyDescription" xml:space="preserve"><value>按下凍結螢幕開始截圖；不需要截圖可以在「能力」頁停用</value></data>
+  <data name="Settings_Screenshot_Entries" xml:space="preserve"><value>其他入口</value></data>
+  <data name="Settings_Screenshot_EntriesDescription" xml:space="preserve"><value>系統匣選單「截圖」、啟動器輸入「截圖」、超級面板常用面板、手勢命令「截圖」</value></data>
+  <data name="Settings_Screenshot_Save" xml:space="preserve"><value>儲存</value></data>
+  <data name="Settings_Screenshot_Folder" xml:space="preserve"><value>儲存到</value></data>
+  <data name="Settings_Screenshot_FolderDescription" xml:space="preserve"><value>截圖裡按 Ctrl+S 存成 PNG，檔名帶日期和時間</value></data>
+  <data name="Settings_Screenshot_DefaultFolder" xml:space="preserve"><value>圖片\Pane 截圖</value></data>
+  <data name="Screenshot_Drag" xml:space="preserve"><value>拖曳</value></data>
+  <data name="Screenshot_Click" xml:space="preserve"><value>按一下</value></data>
+  <data name="Screenshot_DoubleClick" xml:space="preserve"><value>雙擊</value></data>
+  <data name="Screenshot_HintSelect" xml:space="preserve"><value>框選</value></data>
+  <data name="Screenshot_HintWindow" xml:space="preserve"><value>選取視窗</value></data>
+  <data name="Screenshot_HintCopy" xml:space="preserve"><value>直接複製</value></data>
+  <data name="Screenshot_HintColor" xml:space="preserve"><value>複製顏色</value></data>
+  <data name="Screenshot_HintExit" xml:space="preserve"><value>結束</value></data>
+  <data name="Screenshot_Rect" xml:space="preserve"><value>矩形（R）</value></data>
+  <data name="Screenshot_Ellipse" xml:space="preserve"><value>橢圓（E）</value></data>
+  <data name="Screenshot_Arrow" xml:space="preserve"><value>箭頭（A）</value></data>
+  <data name="Screenshot_Pen" xml:space="preserve"><value>畫筆（P）</value></data>
+  <data name="Screenshot_Highlighter" xml:space="preserve"><value>螢光筆（H）</value></data>
+  <data name="Screenshot_Text" xml:space="preserve"><value>文字（T）</value></data>
+  <data name="Screenshot_Number" xml:space="preserve"><value>序號（N）</value></data>
+  <data name="Screenshot_Mosaic" xml:space="preserve"><value>馬賽克（M）</value></data>
+  <data name="Screenshot_UndoHint" xml:space="preserve"><value>復原（Ctrl+Z）</value></data>
+  <data name="Screenshot_RedoHint" xml:space="preserve"><value>重做（Ctrl+Y）</value></data>
+  <data name="Screenshot_PinHint" xml:space="preserve"><value>貼圖（F3）</value></data>
+  <data name="Screenshot_SaveHint" xml:space="preserve"><value>儲存（Ctrl+S）</value></data>
+  <data name="Screenshot_ExitHint" xml:space="preserve"><value>結束（Esc）</value></data>
+  <data name="Screenshot_Thin" xml:space="preserve"><value>細</value></data>
+  <data name="Screenshot_Medium" xml:space="preserve"><value>中</value></data>
+  <data name="Screenshot_Thick" xml:space="preserve"><value>粗</value></data>
+  <data name="Screenshot_Small" xml:space="preserve"><value>小</value></data>
+  <data name="Screenshot_Large" xml:space="preserve"><value>大</value></data>
+  <data name="Screenshot_MosaicBox" xml:space="preserve"><value>框選</value></data>
+  <data name="Screenshot_MosaicBrush" xml:space="preserve"><value>塗抹</value></data>
+  <data name="Screenshot_Red" xml:space="preserve"><value>紅</value></data>
+  <data name="Screenshot_Orange" xml:space="preserve"><value>橙</value></data>
+  <data name="Screenshot_Green" xml:space="preserve"><value>綠</value></data>
+  <data name="Screenshot_Blue" xml:space="preserve"><value>藍</value></data>
+  <data name="Screenshot_White" xml:space="preserve"><value>白</value></data>
+  <data name="Screenshot_Black" xml:space="preserve"><value>黑</value></data>
+  <data name="Screenshot_ColorCopied" xml:space="preserve"><value>已複製顏色 {0}</value></data>
+  <data name="Screenshot_Saved" xml:space="preserve"><value>已儲存到 {0}</value></data>
+  <data name="Screenshot_Pin" xml:space="preserve"><value>貼圖</value></data>
+  <data name="Screenshot_Opacity" xml:space="preserve"><value>透明度</value></data>
+  <data name="Screenshot_ResetSize" xml:space="preserve"><value>還原原始大小</value></data>
+  <data name="Screenshot_FromScreenshot" xml:space="preserve"><value>來自截圖</value></data>
 </root>

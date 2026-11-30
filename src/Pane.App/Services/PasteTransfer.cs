@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 namespace Pane.Services.Clipboard;
 
-internal enum ClipboardWriteMode { UserCopy, HistoryPaste }
+internal enum ClipboardWriteMode { UserCopy, HistoryPaste, Screenshot }
 
 public sealed class ClipboardTargetClosedException():InvalidOperationException("目标窗口已关闭"); // 不翻译：类型化异常
 public sealed class ClipboardPermissionException():UnauthorizedAccessException("系统拒绝向更高完整性级别的窗口输入"); // 不翻译：类型化异常

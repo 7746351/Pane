@@ -44,7 +44,7 @@ public sealed record ClipEntry(
 /// Downloading：正在下载（界面写「正在下载原图 1.2 MB」，大小在 IClipboardCloud.OriginalSize）。
 /// Expired：云端原图已过期（不保留的 7 天后），只剩缩略图，不能粘贴原图。
 /// NotSynced：原图没有同步到云端（超过 10 MB，或复制时云端空间已满），只剩缩略图；只能在复制它的那台电脑上粘贴原图。
-/// QuotaExceeded：本月流量用完，下月 1 日后才能下载。
+/// QuotaExceeded：本月流量用完，下月1日后才能下载。
 /// </summary>
 public enum ClipOriginal { Local, Remote, Downloading, Expired, QuotaExceeded, NotSynced }   // 按数字存进本机索引：只往后加，不插队（2026-11-24 NotSynced 放最后）
 

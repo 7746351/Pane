@@ -31,7 +31,8 @@ public sealed partial class App
             Modules.IsActive(ModuleIds.Clipboard),Modules.IsActive(ModuleIds.Launcher),
             Modules.IsActive(ModuleIds.Rename)&&!Modules.IsActive(ModuleIds.Launcher)&&!Modules.IsActive(ModuleIds.SuperPanel),   /* 055：按能力列菜单项 */
             Modules.IsActive(ModuleIds.PowerTimer)&&PowerTimer!=null,
-            PowerTimer?.Current is {} timer?string.Format(Strings.Tray_TimerStatus,(object?)PowerTimerText.State(timer),(object?)PowerTimerText.Span(timer.At-DateTimeOffset.Now)):null));   /* 058 */
+            PowerTimer?.Current is {} timer?string.Format(Strings.Tray_TimerStatus,(object?)PowerTimerText.State(timer),(object?)PowerTimerText.Span(timer.At-DateTimeOffset.Now)):null,   /* 058 */
+            Screenshot!=null?HotkeyBox.Names(Store.Current.Screenshot.EffectiveHotkey).ToList():null));   /* 截图（165） */
         foreach(var other in panels.Values)if(other!=trayPanel&&!KeepPinned(other))other.Hide();
         current=trayPanel;
         trayPanel.Show(true,x,y,!demo);
@@ -42,6 +43,7 @@ public sealed partial class App
         {
             case "update":Updates?.InstallAndRestart();break;
             case "launcher":Command("show-launcher");break;
+            case "screenshot":Screenshot?.Request(ScreenshotSource.Tray);break;
             case "clipboard":Command("show-clipboard");break;
             case "rename":ShowRename([],0);break;
             case "timer":ShowTimer();break;   /* 058 */

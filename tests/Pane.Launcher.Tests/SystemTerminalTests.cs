@@ -75,6 +75,10 @@ static partial class Program
         var programs=new TerminalPrograms([], ["python","powershell","ping","pwsh","print","pip","pydoc","pytest"]);
         using var service=new LauncherSearch(store,new FixtureIndex(new FakeCatalog()),files,executor,platform,process,programs);await service.Indexing;
         Check(SystemSettingsCatalog.All.Length is >=150 and <=250,"清单数量");
+        var desktop10=SystemSettingsCatalog.ForBuild(19041).Select(entry=>entry.Key).ToHashSet();
+        Check(!desktop10.Contains("camera") && !desktop10.Contains("disksandvolumes") && !desktop10.Contains("network-advancedsettings"),"旧版系统隐藏新版页面");
+        Check(desktop10.Contains("diskmgmt.msc") && desktop10.Contains("network-status") && desktop10.Contains("privacy-webcam"),"旧版系统保留磁盘、网络和摄像头隐私入口");
+        Check(SystemSettingsCatalog.ForBuild(22000).SequenceEqual(SystemSettingsCatalog.All),"新版系统保留完整清单和顺序");
         Check(SystemSettingsCatalog.All.Select(e=>e.Key).Distinct().Count()==SystemSettingsCatalog.All.Length,"清单标识唯一");
         foreach(var entry in SystemSettingsCatalog.All)Check(entry.Title.Length>0&&entry.English.Length>0&&entry.RequiredFile.Length>0&&entry.Glyph=="gear","清单字段:"+entry.Key);
         foreach(var query in new[]{"环境变量","系统变量","PATH","huanjingbianliang","hjbl","Environment Variables"})Check((await service.SearchAsync(query,default)).Items.Any(i=>i.Id=="system:environment"),"系统设置匹配:"+query);

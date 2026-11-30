@@ -51,7 +51,20 @@ public sealed partial class App : Application
         var again=queue.CreateTimer();again.Interval=TimeSpan.FromSeconds(2);again.IsRepeating=false;
         again.Tick+=(t,_)=>{t.Stop();GC.Collect(2,GCCollectionMode.Forced,true);};again.Start();
     }
-    public void SetHotkeysSuspended(bool suspended){if(closing)return;shell?.SetHotkeysSuspended(suspended);gestureService?.SetHotkeysSuspended(suspended);}
+    bool recordingHotkey;
+    public void SetHotkeysSuspended(bool suspended)
+    {
+        recordingHotkey=suspended;
+        screenshot?.SetRecording(suspended);
+        RefreshShortcutSuspension();
+    }
+    void RefreshShortcutSuspension()
+    {
+        if(closing)return;
+        bool suspended=recordingHotkey || screenshot?.Busy==true;
+        shell?.SetHotkeysSuspended(suspended);
+        gestureService?.SetHotkeysSuspended(suspended);
+    }
     protected override async void OnLaunched(LaunchActivatedEventArgs args){
         if(SetupEntry.Active){
             // 设计预览排查用：PANE_RESULT 设了就把界面异常写进 .error（正式安装模式不写文件）
@@ -75,7 +88,8 @@ public sealed partial class App : Application
             var autostart=new Pane.Services.AutostartService(IsProduction,Environment.ProcessPath!,Store,CreateStartupRegistry(),IsPortable);Autostart=autostart;autostart.Align();
             aiService=new Pane.Services.Ai.AiService(Store);AiSetup=aiService;Ai=demo?new Pane.DesignData.AiSample():aiService;aiService.SetModuleEnabled(false);
             Glass=new GlassParameters(Store.Current.General);
-            Store.Changed+=(_,_)=>{Glass.Apply(Store.Current.General);shell?.Apply(ModuleShellSettings());ApplySuperSettings();folderJump?.Apply(Store.Current.FolderJump);};
+            CreateScreenshotView=CreateScreenshotOverlay;   /* 设计：截图层（Views/Screenshot） */
+            Store.Changed+=(_,_)=>{Glass.Apply(Store.Current.General);shell?.Apply(ModuleShellSettings());ApplySuperSettings();folderJump?.Apply(Store.Current.FolderJump with { Enabled=Store.Current.FolderJump.Enabled && screenshot?.Busy!=true });screenshot?.Apply(Store.Current.Screenshot);};
             if(Enum.TryParse<ThemeMode>(Environment.GetEnvironmentVariable("PANE_THEME"),true,out var theme))Glass.Apply(Glass.Current with {Theme=theme});
             int startupLevel=MemoryStartupLevel();
             if(!demo&&startupLevel>=5){
@@ -105,6 +119,7 @@ public sealed partial class App : Application
     void Command(string command)=>Command(command,null);
     // 测试宿主可注入前台句柄；产品入口始终读取系统前台窗口。
     void Command(string command,nint? foregroundOverride){
+        if(screenshot?.Busy==true && command.StartsWith("hotkey-",StringComparison.Ordinal))return;
         string? moduleId=command.StartsWith("show-",StringComparison.Ordinal)?command[5..]:
             command.StartsWith("hotkey-",StringComparison.Ordinal)?command[7..]:command=="pause-gestures"?Pane.Contracts.ModuleIds.Gestures:null;
         if(moduleId=="super")moduleId=Pane.Contracts.ModuleIds.SuperPanel;
@@ -155,6 +170,7 @@ public sealed partial class App : Application
         DrainTrail();
         foreach(var panel in panels.Values)panel.Tick();settings?.Tick();TickSecondaries();gestures?.Tick();
         if(!ready&&panels.Values.All(p=>p.Prepared)&&(gestures?.Panel.Prepared??true)&&wallpaperReady&&(clipboardService?.Ready.IsCompletedSuccessfully??true)){ready=true;if(!demo&&Environment.GetEnvironmentVariable("PANE_VERIFY")!="1"&&Environment.GetEnvironmentVariable("PANE_OBSERVE")!="1"&&LaunchArguments.Parse(Environment.GetCommandLineArgs().Skip(1).ToArray())==LaunchCommand.Show)Command("show-launcher");_ = NotifyPreviousCrashAsync();ShowImportResult();if(controlsEnabled)File.WriteAllText(output+".ready",$"pid={Environment.ProcessId};panels={panels.Count};prepared=1;demo={(demo?1:0)};hotkeys={shell?.RegisteredCount??0};tray={(shell?.TrayCreated==true?1:0)};theme={(Glass.Dark?"Dark":"Light")}\n"+(shell==null?"":string.Join("\n",shell.Diagnostics))+"\n"+ModuleDiagnostics());}
+        if(ready && demo && controlsEnabled && Take("screenshot-test",out _)) _=RunScreenshotProbe();
         if(ready)DesignOpen();
         if(!ready||!controlsEnabled)return;
         if(pendingAck!=null){if(Settled){Ack(pendingAck);pendingAck=null;}return;}
@@ -203,6 +219,9 @@ public sealed partial class App : Application
         // 某个服务清理失败也继续释放其余钩子、热键与窗口。
         void Clean(Action action){try{action();}catch(Exception error){Environment.ExitCode=1;ReportCrash(error);}}
         Clean(()=>(Updates as IDisposable)?.Dispose());
+        Clean(CloseScreenshot);
+        foreach(var pin in pins.ToArray()) Clean(pin.Close);
+        Clean(()=>screenshot?.Dispose());
         Clean(()=>timer?.Stop());cancellation.Cancel();
         Clean(()=>trailListener?.GetAwaiter().GetResult());
         Clean(()=>releaseProbe?.GetAwaiter().GetResult());Clean(()=>listener?.GetAwaiter().GetResult());
