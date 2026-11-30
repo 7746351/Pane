@@ -31,11 +31,10 @@
 > [!NOTE]
 > The interface is available in Simplified and Traditional Chinese only. The screenshots below are in Chinese.
 
-<a name="capabilities"></a>
-<picture>
+<p><a name="capabilities"></a><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/section-features-dark.png">
   <img src="docs/images/section-features-light.png" alt="01 / CAPABILITIES" width="100%">
-</picture>
+</picture></p>
 
 Each block is a *capability* you can turn on or off in **Settings → Capabilities**. A disabled capability registers no hotkeys and installs no hooks.
 
@@ -71,11 +70,10 @@ Each block is a *capability* you can turn on or off in **Settings → Capabiliti
   <img src="docs/images/feat-ocr-light.jpg" alt="Image recognition window: the captured image on the left, the recognized text on the right" width="49%">
 </picture></p>
 
-<a name="pane-cloud"></a>
-<picture>
+<p><a name="pane-cloud"></a><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/section-cloud-dark.png">
   <img src="docs/images/section-cloud-light.png" alt="02 / PANE CLOUD" width="100%">
-</picture>
+</picture></p>
 
 **Pane Cloud** is an optional paid service that syncs settings, usage history, clipboard and memos between your PCs. Every local feature works without signing in.
 
@@ -89,11 +87,10 @@ Each block is a *capability* you can turn on or off in **Settings → Capabiliti
 - **iPhone**: a TestFlight beta is coming soon — view your PC clipboard and memos, and send text or images to your PC from the share sheet or Shortcuts.
 - Servers are in Hong Kong. Pricing and FAQ: [pane.lubeiluchen.com](https://pane.lubeiluchen.com/pricing.html).
 
-<a name="install"></a>
-<picture>
+<p><a name="install"></a><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/section-install-dark.png">
   <img src="docs/images/section-install-light.png" alt="03 / INSTALL" width="100%">
-</picture>
+</picture></p>
 
 **System**: Windows 11 x64 is recommended for the full frosted-glass look and screenshot experience. Windows 10 2004 (build 19041) or later x64 is supported **experimentally**: Pane switches to solid light / dark window backgrounds and GDI screenshots. It has not been verified item by item on real Windows 10 machines, so Windows 11 comes first — feedback is welcome.
 
@@ -103,21 +100,19 @@ Each block is a *capability* you can turn on or off in **Settings → Capabiliti
 
 Pane updates itself in the background (GitHub, Mirror酱 or Pane Cloud as the source). Optional: [Everything](https://www.voidtools.com/) 1.4+ for file search, your own AI API key or ChatGPT account. The official installer and portable build bundle a common-character subset of [MiSans](https://hyperos.mi.com/font) for the default UI font; a full MiSans VF installed on your PC takes precedence.
 
-<a name="privacy"></a>
-<picture>
+<p><a name="privacy"></a><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/section-privacy-dark.png">
   <img src="docs/images/section-privacy-light.png" alt="04 / PRIVACY" width="100%">
-</picture>
+</picture></p>
 
 - No sign-in required for any local feature, and no usage telemetry.
 - Clipboard history and screenshots stay on your PC; content marked “exclude from history” by password managers is never recorded.
 - Pane only goes online to check for updates, to call the AI service you configured, to fetch search suggestions for web-search keywords (can be turned off), and — if you opt in — for Pane Cloud.
 
-<a name="build-from-source"></a>
-<picture>
+<p><a name="build-from-source"></a><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/section-community-dark.png">
   <img src="docs/images/section-community-light.png" alt="05 / COMMUNITY" width="100%">
-</picture>
+</picture></p>
 
 Questions and feature requests: [Issues](https://github.com/LBEILC/Pane/issues) or the QQ group [1131911368](https://qm.qq.com/q/x1BlWfEO2e). Security reports: see [SECURITY.md](SECURITY.md).
 

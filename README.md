@@ -32,11 +32,10 @@
 
 <br>
 
-<a name="能力"></a>
-<picture>
+<p><a name="能力"></a><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/section-features-dark.png">
   <img src="docs/images/section-features-light.png" alt="01 / CAPABILITIES 能力：十一项能力，按需启用" width="100%">
-</picture>
+</picture></p>
 
 每一项都是一项「能力」，在 **设置 → 能力** 中单独开关：停用的能力不占热键、不装钩子，它的设置也从侧栏收起。
 
@@ -184,11 +183,10 @@
 
 <br>
 
-<a name="多端同步"></a>
-<picture>
+<p><a name="多端同步"></a><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/section-cloud-dark.png">
   <img src="docs/images/section-cloud-light.png" alt="02 / PANE CLOUD 多端同步：电脑 · 网页版 · iPhone，端到端加密" width="100%">
-</picture>
+</picture></p>
 
 **Pane 云**是可选的付费服务：在多台电脑之间同步设置、使用记录、剪贴板和备忘录，复制的文字和图片几秒内出现在另一台设备上。不登录不影响任何本机功能。
 
@@ -209,11 +207,10 @@
 
 <br>
 
-<a name="安装"></a>
-<picture>
+<p><a name="安装"></a><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/section-install-dark.png">
   <img src="docs/images/section-install-light.png" alt="03 / INSTALL 安装：不需要管理员权限，自动更新" width="100%">
-</picture>
+</picture></p>
 
 | | |
 |---|---|
@@ -240,11 +237,10 @@
 
 <br>
 
-<a name="隐私"></a>
-<picture>
+<p><a name="隐私"></a><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/section-privacy-dark.png">
   <img src="docs/images/section-privacy-light.png" alt="04 / PRIVACY 隐私：不登录就能用全部本机功能" width="100%">
-</picture>
+</picture></p>
 
 - **不登录就能使用全部本机功能**；不登录时所有数据都只在本机，Pane 不收集任何使用统计
 - 剪贴板历史和截图只存在本机；带「不进历史」标记的内容、你排除的程序都不记录
@@ -258,11 +254,10 @@
 
 <br>
 
-<a name="交流与参与"></a>
-<picture>
+<p><a name="交流与参与"></a><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/section-community-dark.png">
   <img src="docs/images/section-community-light.png" alt="05 / COMMUNITY 交流与参与：QQ 群 · Issues · 从源码构建" width="100%">
-</picture>
+</picture></p>
 
 - **QQ 群「Pane官方交流群」：[1131911368](https://qm.qq.com/q/x1BlWfEO2e)**（点击链接直接加群）。使用中遇到问题、有想法，或者对 Pane 感兴趣，都欢迎加群交流
 - 需要跟进的问题和功能建议，也可以提交到 [Issues](https://github.com/LBEILC/Pane/issues)，方便记录和回复；安全问题请按 [SECURITY.md](SECURITY.md) 报告
