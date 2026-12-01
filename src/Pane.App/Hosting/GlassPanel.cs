@@ -87,7 +87,7 @@ public sealed partial class GlassPanel : IDisposable
         root=new Grid{Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent),RequestedTheme=dark?ElementTheme.Dark:ElementTheme.Light,TabFocusNavigation=KeyboardNavigationMode.Cycle,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
         root.Children.Add(content);root.AddHandler(UIElement.KeyDownEvent,keyHandler,false);/* 设计改：视图处理过的 Esc（如启动器的「先清空输入」）不再收起 */
         root.PointerPressed+=DragPressed;root.PointerMoved+=DragMoved;root.PointerReleased+=DragReleased;root.PointerCaptureLost+=DragCaptureLost;
-        island.Content=root;island.SystemBackdrop=new TransparentBackdrop();island.SiteBridge.Show();Layout(0,0);
+        island.Content=root;if(Environment.OSVersion.Version.Build>=18362)island.SystemBackdrop=new TransparentBackdrop();island.SiteBridge.Show();Layout(0,0);
         childWindow=Microsoft.UI.Win32Interop.GetWindowFromWindowId(island.SiteBridge.WindowId);
         Native.SetWindowSubclass(childWindow,childProc,1,0);   // 设置窗口：边框改大小；面板：不激活方式下点击不激活（059）
         root.Measure(new Windows.Foundation.Size(Width,Height));root.Arrange(new Windows.Foundation.Rect(0,0,Width,Height));
@@ -96,6 +96,9 @@ public sealed partial class GlassPanel : IDisposable
     internal delegate int SetDwmAttribute(nint window,int attribute,ref int value,int size);
     internal static bool ConfigureDwm(int build,nint visual,nint input,SetDwmAttribute set)
     {
+        // Windows 10 17763 (LTSC 2019) 及以下：完全跳过所有 DWMWA_* 扩展属性，
+        // 旧版 DWM 的某些 attribute id（如 3=DWMWA_ENABLECOMPOSITION）会导致原生层崩
+        if(build<18362)return false;
         int noRound=1,noBorder=-2,enabled=1;
         foreach(var window in new[]{visual,input})
         {
