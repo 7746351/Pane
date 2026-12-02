@@ -26,7 +26,8 @@ public sealed partial class GlassPanel : IDisposable
         {
             lock(_logLock)
             {
-                var line=$"[{DateTime.Now:HH:mm:ss.fff}] {msg}{Environment.NewLine}";
+                var tid=System.Threading.Thread.CurrentThread.ManagedThreadId;
+                var line=$"[{DateTime.Now:HH:mm:ss.fff}] [T{tid}] {msg}{Environment.NewLine}";
                 File.AppendAllText(LogFile,line);
                 try{File.AppendAllText(LogFile2,line);}catch{}
             }
