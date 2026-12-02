@@ -17,10 +17,12 @@ internal sealed class SceneB : IDisposable
     internal ShapeVisual Edges { get; }
     readonly CompositionRoundedRectangleGeometry maskGeometry, outer, inner;
     readonly ShapeVisual maskVisual;
-    readonly CompositionVisualSurface maskSurface;
+    readonly CompositionVisualSurface? maskSurface;
     readonly SpriteVisual[] shadowVisuals;
     readonly SpriteVisual material, luminosity, tint;
     readonly CompositionRoundedRectangleGeometry clipGeometry;
+    static readonly int WinBuild = Environment.OSVersion.Version.Build;
+    static readonly bool Has18362 = WinBuild >= 18362;
     internal SceneB(Compositor compositor, bool dark, bool solid, bool hostBackdrop)
     {
         this.hostBackdrop=hostBackdrop;
@@ -29,12 +31,19 @@ internal sealed class SceneB : IDisposable
         maskGeometry=Own(c.CreateRoundedRectangleGeometry()); maskGeometry.CornerRadius=new Vector2(20);
         maskVisual=Own(c.CreateShapeVisual());
         var mask=Own(c.CreateSpriteShape(maskGeometry)); mask.FillBrush=Own(c.CreateColorBrush(Microsoft.UI.Colors.White)); maskVisual.Shapes.Add(mask);
-        maskSurface=Own(c.CreateVisualSurface()); maskSurface.SourceVisual=maskVisual;
-        var maskBrush=Own(c.CreateSurfaceBrush(maskSurface));
+        // CompositionVisualSurface 需要 Win10 1903 (18362)+；旧版跳过阴影遮罩
+        CompositionBrush? maskBrush = null;
+        if(Has18362)
+        {
+            maskSurface=Own(c.CreateVisualSurface()); maskSurface.SourceVisual=maskVisual;
+            maskBrush=Own(c.CreateSurfaceBrush(maskSurface));
+        }
         shadowVisuals=new SpriteVisual[2];
         float[] blur={45,8}, y={17,2}, opacity={.22f,.084f};
         for(int i=0;i<2;i++) {
-            var shadow=Own(c.CreateDropShadow()); shadow.Mask=maskBrush; shadow.Color=Microsoft.UI.Colors.Black;
+            var shadow=Own(c.CreateDropShadow());
+            if(maskBrush!=null) shadow.Mask=maskBrush;
+            shadow.Color=Microsoft.UI.Colors.Black;
             shadow.BlurRadius=blur[i];shadow.Offset=new Vector3(0,y[i],0);shadow.Opacity=opacity[i];
             var visual=Own(c.CreateSpriteVisual());visual.Shadow=shadow;visual.Offset=new Vector3(48,48,0);
             shadowVisuals[i]=visual;Shadows.Children.InsertAtTop(visual);
@@ -42,14 +51,18 @@ internal sealed class SceneB : IDisposable
         // 宿主显示前会 Apply 当前参数，不创建马上就要丢弃的默认效果画刷。
         material=Own(c.CreateSpriteVisual());material.Offset=new Vector3(48,48,0);
         clipGeometry=Own(c.CreateRoundedRectangleGeometry());clipGeometry.CornerRadius=new Vector2(20);
-        material.Clip=Own(c.CreateGeometricClip(clipGeometry));Root.Children.InsertAtTop(material);
+        // CompositionGeometricClip 需要 Win10 1903 (18362)+；旧版跳过裁剪，接受直角
+        if(Has18362) material.Clip=Own(c.CreateGeometricClip(clipGeometry));
+        Root.Children.InsertAtTop(material);
         luminosity=Own(c.CreateSpriteVisual());luminosity.Offset=material.Offset;
         luminosity.Brush=Own(c.CreateColorBrush(dark?Color.FromArgb(97,10,10,12):Color.FromArgb(97,255,255,255)));
-        luminosity.Clip=Own(c.CreateGeometricClip(clipGeometry));Root.Children.InsertAtTop(luminosity);
+        if(Has18362) luminosity.Clip=Own(c.CreateGeometricClip(clipGeometry));
+        Root.Children.InsertAtTop(luminosity);
         luminosity.Opacity=solid?0:1;
         tint=Own(c.CreateSpriteVisual());tint.Opacity=solid?0:1;tint.Offset=material.Offset;
         tint.Brush=Own(c.CreateColorBrush(dark?Color.FromArgb(107,28,28,32):Color.FromArgb(107,246,246,248)));
-        tint.Clip=Own(c.CreateGeometricClip(clipGeometry));Root.Children.InsertAtTop(tint);
+        if(Has18362) tint.Clip=Own(c.CreateGeometricClip(clipGeometry));
+        Root.Children.InsertAtTop(tint);
         Edges=Own(c.CreateShapeVisual());Edges.Offset=new Vector3(48,48,0);
         outer=Own(c.CreateRoundedRectangleGeometry());outer.CornerRadius=new Vector2(20.5f);outer.Offset=new Vector2(-.5f);
         var outerShape=Own(c.CreateSpriteShape(outer));outerShape.StrokeThickness=1;
