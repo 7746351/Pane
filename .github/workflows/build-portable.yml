@@ -34,3 +34,18 @@ jobs:
           name: Pane-Portable-Win10-17763
           path: dist/Pane-Portable
           compression-level: 9
+      - name: Zip for Release
+        run: Compress-Archive -Path dist/Pane-Portable/* -DestinationPath dist/Pane-Portable.zip -Force
+        shell: pwsh
+      - name: Upload to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "v1.3.0-LTSC-2019-fix"
+          $name = "Pane v1.3.0-LTSC-2019-fix (SceneB API guard)"
+          if (gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null) {
+            gh release upload $tag dist/Pane-Portable.zip --repo $env:GITHUB_REPOSITORY --clobber
+          } else {
+            gh release create $tag dist/Pane-Portable.zip --repo $env:GITHUB_REPOSITORY --title $name --notes "Auto-built from $env:GITHUB_SHA"
+          }
+        shell: pwsh
