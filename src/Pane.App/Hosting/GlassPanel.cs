@@ -128,13 +128,12 @@ public sealed partial class GlassPanel : IDisposable
             root=new Grid{Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent),RequestedTheme=darkTheme?ElementTheme.Dark:ElementTheme.Light,TabFocusNavigation=KeyboardNavigationMode.Cycle,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
             Log("ctor: step10c after Grid before Children.Add(content)");
             root.Children.Add(content);
-            Log("ctor: step10d after Add before AddHandler");
-            root.AddHandler(UIElement.KeyDownEvent,keyHandler,false);
-            Log("ctor: step10e after AddHandler before PointerPressed");
-            root.PointerPressed+=DragPressed;root.PointerMoved+=DragMoved;root.PointerReleased+=DragReleased;root.PointerCaptureLost+=DragCaptureLost;
-            Log("ctor: step10f after Pointer handlers before island.Content=root");
-            Log("ctor: step11 island.Content=root");
+            Log("ctor: step10d after Add before island.Content=root");
             island.Content=root;
+            Log("ctor: step10e after Content before AddHandler");
+            try{root.AddHandler(UIElement.KeyDownEvent,keyHandler,false);Log("ctor: step10f AddHandler OK");}catch(Exception ex){Log($"[EX] AddHandler: {ex.Message}");}
+            root.PointerPressed+=DragPressed;root.PointerMoved+=DragMoved;root.PointerReleased+=DragReleased;root.PointerCaptureLost+=DragCaptureLost;
+            Log("ctor: step11 event handlers OK");
             Log("ctor: step12 SiteBridge.Show");
             island.SiteBridge.Show();
             Log("ctor: step13 Layout(0,0)");
