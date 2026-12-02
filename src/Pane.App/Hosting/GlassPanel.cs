@@ -77,7 +77,8 @@ public sealed partial class GlassPanel : IDisposable
         bool hostBackdrop=ConfigureDwm(Environment.OSVersion.Version.Build,Visual,Input,Native.DwmSetWindowAttribute);
         // 设计改（2026-10-31，用户录屏）：任务栏缩略图上悬停时系统「速览」只亮出有任务栏按钮的内容窗，玻璃窗被当成别的窗口淡掉，只剩文字。
         // 玻璃窗排除在速览外又会在速览别的程序时留下一块玻璃，所以干脆不让这扇窗速览（缩略图本身正常，不受影响）
-        if(settingsWindow){int noPeek=1;Native.DwmSetWindowAttribute(Input,11,ref noPeek,4);}
+        // DWMWA_PEEK_DISABLED (attr=11) 只在 Win8+ 有，17763 也支持，但保险起见
+        if(settingsWindow&&Environment.OSVersion.Version.Build>=18362){int noPeek=1;Native.DwmSetWindowAttribute(Input,11,ref noPeek,4);}
         dpi=Native.GetDpiForWindow(Input)/96f;target=Native.Target(compositor,Visual);
         bool dark=parameters.Dark;
         if(demo){var theme=Environment.GetEnvironmentVariable("PANE_THEME");if(theme is "Light" or "Dark")dark=theme=="Dark";}
@@ -96,9 +97,10 @@ public sealed partial class GlassPanel : IDisposable
     internal delegate int SetDwmAttribute(nint window,int attribute,ref int value,int size);
     internal static bool ConfigureDwm(int build,nint visual,nint input,SetDwmAttribute set)
     {
-        // Windows 10 17763 (LTSC 2019) 及以下：完全跳过所有 DWMWA_* 扩展属性，
-        // 旧版 DWM 的某些 attribute id（如 3=DWMWA_ENABLECOMPOSITION）会导致原生层崩
-        if(build<18362)return false;
+        // PANE_FORCE_SOLID=1 或 build<18362：完全跳过所有 DWMWA_* 扩展属性
+        // 旧版 DWM 的某些 attribute id（如 3=DWMWA_ENABLECOMPOSITION）会导致原生层 Access Violation
+        bool forceSolid=Environment.GetEnvironmentVariable("PANE_FORCE_SOLID")=="1";
+        if(forceSolid||build<18362)return false;
         int noRound=1,noBorder=-2,enabled=1;
         foreach(var window in new[]{visual,input})
         {
@@ -297,7 +299,14 @@ public sealed partial class GlassPanel : IDisposable
     public void Hide(){if(!Shown)return;Shown=false;pendingFocus=false;Hiding?.Invoke(this,EventArgs.Empty);minimizing=false;if(revealing){revealing=false;revealVersion++;Cloak(false);}Animate();}
     // 隐身显示（DWMWA_CLOAK）：窗口照常显示、照常合成，只是不画到屏幕上
     bool revealing,shownOnce;int revealVersion;
-    void Cloak(bool on){int v=on?1:0;Native.DwmSetWindowAttribute(Visual,13,ref v,4);Native.DwmSetWindowAttribute(Input,13,ref v,4);}
+    void Cloak(bool on)
+    {
+        // DWMWA_CLOAK (attr=13) 在 17763 上也支持，但旧 DWM 合成路径可能不兼容
+        // 如果 PANE_FORCE_SOLID=1 或 build<18362，完全跳过
+        bool forceSolid=Environment.GetEnvironmentVariable("PANE_FORCE_SOLID")=="1";
+        if(forceSolid||Environment.OSVersion.Version.Build<18362)return;
+        int v=on?1:0;Native.DwmSetWindowAttribute(Visual,13,ref v,4);Native.DwmSetWindowAttribute(Input,13,ref v,4);
+    }
     async void Reveal(int version)
     {
         try
