@@ -50,9 +50,9 @@ public sealed partial class GlassPanel : IDisposable
     readonly double[] spring=((string)GlassParameters.Resource("PaneEaseSpring")).Split(',').Select(x=>double.Parse(x,System.Globalization.CultureInfo.InvariantCulture)).ToArray();
     readonly double[] smooth=((string)GlassParameters.Resource("PaneEaseSmooth")).Split(',').Select(x=>double.Parse(x,System.Globalization.CultureInfo.InvariantCulture)).ToArray();
     readonly Native.Proc proc;
-    readonly Windows.UI.Composition.Compositor compositor=new();
+    readonly Windows.UI.Composition.Compositor compositor;
     readonly Windows.UI.Composition.Desktop.DesktopWindowTarget target;
-    readonly DesktopWindowXamlSource island=new();
+    readonly DesktopWindowXamlSource island;
     readonly SceneB scene;
     readonly Grid root;
     readonly bool interactive;
@@ -75,41 +75,48 @@ public sealed partial class GlassPanel : IDisposable
     public bool EscapeHides {get;set;}=true;
     public GlassPanel(string name, UIElement content, IPanelView view, GlassParameters parameters, bool settingsWindow=false, bool interactive=true, Size? minSize=null)
     {
-        Log($"=== NEW GLASSPANEL name={name} build={Environment.OSVersion.Version.Build} forceSolid={Environment.GetEnvironmentVariable("PANE_FORCE_SOLID")} settings={settingsWindow} interactive={interactive} ===");
+        try{Log($"=== NEW GLASSPANEL name={name} build={Environment.OSVersion.Version.Build} ===");}catch{}
         this.view=view;this.parameters=parameters;this.settingsWindow=settingsWindow;
-        Log("ctor: after fields");
+        try{Log("ctor: step1 fields assigned");}catch{}
         keyHandler=(_,e)=>{if(e.Key==Windows.System.VirtualKey.Escape&&EscapeHides){e.Handled=true;Hide();}};
-        Log("ctor: after keyHandler");
+        try{Log("ctor: step2 keyHandler");}catch{}
         Width=view.PreferredSize.Width;Height=view.PreferredSize.Height;
         resizable=settingsWindow&&(minSize!=null||Width>=760&&Height>=520);
         minWidth=settingsWindow?minSize?.Width??Math.Min(760,Width):1;minHeight=settingsWindow?minSize?.Height??Math.Min(520,Height):1;
         this.interactive=interactive;proc=WndProc;childProc=ChildWndProc;className="Pane011"+Guid.NewGuid().ToString("N");
-        Log("ctor: before RegisterClassExW");
+        try{Log("ctor: step3 before compositor=new()");}catch{}
+        compositor=new Windows.UI.Composition.Compositor();
+        try{Log("ctor: step4 compositor created OK");}catch{}
+        try{Log("ctor: step5 before RegisterClassExW");}catch{}
         var wc=new Native.WndClass{size=(uint)Marshal.SizeOf<Native.WndClass>(),proc=proc,name=className,instance=Native.GetModuleHandleW(null)};
         Native.RegisterClassExW(ref wc);
-        Log("ctor: before CreateWindowExW Visual");
+        try{Log("ctor: step6 before CreateWindowExW Visual");}catch{}
         Visual=Native.CreateWindowExW(0x82800A0,wc.name!,name,0x80000000,0,0,688,464,0,0,wc.instance,0);
-        Log("ctor: before CreateWindowExW Input");
+        try{Log("ctor: step7 Visual OK");}catch{}
         Input=Native.CreateWindowExW(settingsWindow?(demo?0x8240000u:0x240000u):interactive?(demo?0x8200080u:0x200080u):0x82800A0u,wc.name!,name,settingsWindow?0x800E0000u:0x80000000u,48,48,592,352,settingsWindow?0:Visual,0,wc.instance,0);
         if(Visual==0||Input==0)throw new System.ComponentModel.Win32Exception();
-        Log("ctor: after CreateWindowExW");
+        try{Log("ctor: step8 Input OK");}catch{}
         if(!settingsWindow)transient.Add(this);
         if(settingsWindow)AppIcon.Apply(Input);
         Native.SetLayeredWindowAttributes(Visual,0,255,2);if(!interactive)Native.SetLayeredWindowAttributes(Input,0,255,2);
-        Log("ctor: before ConfigureDwm");
+        try{Log("ctor: step9 before ConfigureDwm");}catch{}
         bool hostBackdrop=ConfigureDwm(Environment.OSVersion.Version.Build,Visual,Input,Native.DwmSetWindowAttribute);
-        Log("ctor: after ConfigureDwm hostBackdrop="+hostBackdrop);
+        try{Log("ctor: step10 hostBackdrop="+hostBackdrop);}catch{}
         if(settingsWindow&&Environment.OSVersion.Version.Build>=18362){int noPeek=1;Native.DwmSetWindowAttribute(Input,11,ref noPeek,4);}
         dpi=Native.GetDpiForWindow(Input)/96f;
-        Log("ctor: before Compositor");
+        try{Log("ctor: step11 before target=Native.Target");}catch{}
         target=Native.Target(compositor,Visual);
-        Log("ctor: after Target before SceneB");
+        try{Log("ctor: step12 target OK");}catch{}
         bool dark=parameters.Dark;
         if(demo){var theme=Environment.GetEnvironmentVariable("PANE_THEME");if(theme is "Light" or "Dark")dark=theme=="Dark";}
+        try{Log("ctor: step13 before new SceneB");}catch{}
         scene=new SceneB(compositor,dark,parameters.Solid,hostBackdrop);target.Root=scene.Root;
-        Log("ctor: after SceneB before island");
+        try{Log("ctor: step14 SceneB OK");}catch{}
+        try{Log("ctor: step15 before island=new()");}catch{}
+        island=new DesktopWindowXamlSource();
+        try{Log("ctor: step16 island OK, before island.Initialize");}catch{}
         island.Initialize(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(Input));
-        Log("ctor: after island.Initialize");
+        try{Log("ctor: step17 island.Initialize OK");}catch{}
         root=new Grid{Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent),RequestedTheme=dark?ElementTheme.Dark:ElementTheme.Light,TabFocusNavigation=KeyboardNavigationMode.Cycle,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
         root.Children.Add(content);root.AddHandler(UIElement.KeyDownEvent,keyHandler,false);
         root.PointerPressed+=DragPressed;root.PointerMoved+=DragMoved;root.PointerReleased+=DragReleased;root.PointerCaptureLost+=DragCaptureLost;
