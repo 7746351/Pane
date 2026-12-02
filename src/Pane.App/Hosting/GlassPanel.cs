@@ -102,12 +102,21 @@ public sealed partial class GlassPanel : IDisposable
         root=new Grid{Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent),RequestedTheme=dark?ElementTheme.Dark:ElementTheme.Light,TabFocusNavigation=KeyboardNavigationMode.Cycle,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
         root.Children.Add(content);root.AddHandler(UIElement.KeyDownEvent,keyHandler,false);/* 设计改：视图处理过的 Esc（如启动器的「先清空输入」）不再收起 */
         root.PointerPressed+=DragPressed;root.PointerMoved+=DragMoved;root.PointerReleased+=DragReleased;root.PointerCaptureLost+=DragCaptureLost;
-        Log("  step10 before island.Content + SystemBackdrop + SiteBridge.Show");
-        island.Content=root;island.SystemBackdrop=new TransparentBackdrop();island.SiteBridge.Show();Layout(0,0);
-        Log("  step11 after Show before childWindow/SetWindowSubclass");
+        Log("  step10 before island.Content");
+        island.Content=root;
+        Log("  step10b after island.Content before SystemBackdrop");
+        island.SystemBackdrop=new TransparentBackdrop();
+        Log("  step10c after SystemBackdrop before SiteBridge.Show");
+        island.SiteBridge.Show();
+        Log("  step10d after Show before Layout");
+        Layout(0,0);
+        Log("  step11 after Layout before GetWindowFromWindowId");
         childWindow=Microsoft.UI.Win32Interop.GetWindowFromWindowId(island.SiteBridge.WindowId);
+        Log("  step11b before SetWindowSubclass");
         Native.SetWindowSubclass(childWindow,childProc,1,0);   // 设置窗口：边框改大小；面板：不激活方式下点击不激活（059）
+        Log("  step11c before Measure/Arrange");
         root.Measure(new Windows.Foundation.Size(Width,Height));root.Arrange(new Windows.Foundation.Rect(0,0,Width,Height));
+        Log("  step11d before event wiring");
         parameters.Changed+=ParametersChanged;view.SizeRequested+=ViewSize;view.CloseRequested+=ViewClose;ParametersChanged(null,EventArgs.Empty);
         if(view is IPanelDragSource source){source.DragOutStarted+=BeginDragOut;source.DragOutEnded+=EndDragOut;}
         Log("  === GLASSPANEL DONE ===");
