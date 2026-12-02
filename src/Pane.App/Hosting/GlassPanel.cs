@@ -10,12 +10,15 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using Windows.UI.ViewManagement;
+using System.IO;
 
 namespace Pane.Hosting;
 
 // 从 008 提取的双 HWND 玻璃宿主；视图内容与材质共享动画时间样本。
 public sealed partial class GlassPanel : IDisposable
 {
+    static readonly string LogFile=Path.Combine(Path.GetTempPath(),"pane-crash.log");
+    static void Log(string msg){try{File.AppendAllText(LogFile,$"[{DateTime.Now:HH:mm:ss.fff}] {msg}{Environment.NewLine}");}catch{}}
     readonly IPanelView view;
     internal IPanelView View=>view;
     readonly KeyEventHandler keyHandler;
@@ -56,43 +59,60 @@ public sealed partial class GlassPanel : IDisposable
     public bool EscapeHides {get;set;}=true;
     public GlassPanel(string name, UIElement content, IPanelView view, GlassParameters parameters, bool settingsWindow=false, bool interactive=true, Size? minSize=null)
     {
+        Log($"=== NEW GLASSPANEL name={name} build={Environment.OSVersion.Version.Build} forceSolid={Environment.GetEnvironmentVariable("PANE_FORCE_SOLID")} settings={settingsWindow} interactive={interactive} ===");
         this.view=view;this.parameters=parameters;this.settingsWindow=settingsWindow;
+        Log("ctor: after fields");
         keyHandler=(_,e)=>{if(e.Key==Windows.System.VirtualKey.Escape&&EscapeHides){e.Handled=true;Hide();}};
+        Log("ctor: after keyHandler");
         Width=view.PreferredSize.Width;Height=view.PreferredSize.Height;
-        // 设计改（2026-10-29）：有任务栏按钮的窗口里，设置窗口最小 760 × 520 可拖边框改大小；安装 / 卸载窗口（520 × 480）比这小，就固定大小。
-        // 原来一律按 760 × 520，系统把安装窗撑到 760 宽，内容仍按 520 居中，关闭按钮缩在里面。二级窗口给出自己的最小尺寸（minSize），可改大小
         resizable=settingsWindow&&(minSize!=null||Width>=760&&Height>=520);
         minWidth=settingsWindow?minSize?.Width??Math.Min(760,Width):1;minHeight=settingsWindow?minSize?.Height??Math.Min(520,Height):1;
         this.interactive=interactive;proc=WndProc;childProc=ChildWndProc;className="Pane011"+Guid.NewGuid().ToString("N");
+        Log("ctor: before RegisterClassExW");
         var wc=new Native.WndClass{size=(uint)Marshal.SizeOf<Native.WndClass>(),proc=proc,name=className,instance=Native.GetModuleHandleW(null)};
         Native.RegisterClassExW(ref wc);
+        Log("ctor: before CreateWindowExW Visual");
         Visual=Native.CreateWindowExW(0x82800A0,wc.name!,name,0x80000000,0,0,688,464,0,0,wc.instance,0);
+        Log("ctor: before CreateWindowExW Input");
         Input=Native.CreateWindowExW(settingsWindow?(demo?0x8240000u:0x240000u):interactive?(demo?0x8200080u:0x200080u):0x82800A0u,wc.name!,name,settingsWindow?0x800E0000u:0x80000000u,48,48,592,352,settingsWindow?0:Visual,0,wc.instance,0);
         if(Visual==0||Input==0)throw new System.ComponentModel.Win32Exception();
+        Log("ctor: after CreateWindowExW");
         if(!settingsWindow)transient.Add(this);
-        if(settingsWindow)AppIcon.Apply(Input);   // 设置窗口在任务栏上有按钮：给它 Pane 的图标，不然是系统默认的程序图标
+        if(settingsWindow)AppIcon.Apply(Input);
         Native.SetLayeredWindowAttributes(Visual,0,255,2);if(!interactive)Native.SetLayeredWindowAttributes(Input,0,255,2);
-        // 设计改（2026-11-01，issue 3 录屏）：关掉系统的窗口过渡动画（DWMWA_TRANSITIONS_FORCEDISABLED）。出现、收起、最小化、还原都由这里自己做；
-        // 有的电脑上系统会给有任务栏按钮的内容窗（设置、安装、二级窗口）另播一段「淡入 + 缩放」，播完之前玻璃窗不画，看着就是内容先到、玻璃突然跳出来
+        Log("ctor: before ConfigureDwm");
         bool hostBackdrop=ConfigureDwm(Environment.OSVersion.Version.Build,Visual,Input,Native.DwmSetWindowAttribute);
-        // 设计改（2026-10-31，用户录屏）：任务栏缩略图上悬停时系统「速览」只亮出有任务栏按钮的内容窗，玻璃窗被当成别的窗口淡掉，只剩文字。
-        // 玻璃窗排除在速览外又会在速览别的程序时留下一块玻璃，所以干脆不让这扇窗速览（缩略图本身正常，不受影响）
-        // DWMWA_PEEK_DISABLED (attr=11) 只在 Win8+ 有，17763 也支持，但保险起见
+        Log("ctor: after ConfigureDwm hostBackdrop="+hostBackdrop);
         if(settingsWindow&&Environment.OSVersion.Version.Build>=18362){int noPeek=1;Native.DwmSetWindowAttribute(Input,11,ref noPeek,4);}
-        dpi=Native.GetDpiForWindow(Input)/96f;target=Native.Target(compositor,Visual);
+        dpi=Native.GetDpiForWindow(Input)/96f;
+        Log("ctor: before Compositor");
+        target=Native.Target(compositor,Visual);
+        Log("ctor: after Target before SceneB");
         bool dark=parameters.Dark;
         if(demo){var theme=Environment.GetEnvironmentVariable("PANE_THEME");if(theme is "Light" or "Dark")dark=theme=="Dark";}
         scene=new SceneB(compositor,dark,parameters.Solid,hostBackdrop);target.Root=scene.Root;
+        Log("ctor: after SceneB before island");
         island.Initialize(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(Input));
-        // 设计改：贴左上角。宿主窗按 Ceiling 取整总比 root 大一点，默认居中会让整片内容随高度动画在 0 / 1 像素之间跳
+        Log("ctor: after island.Initialize");
         root=new Grid{Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent),RequestedTheme=dark?ElementTheme.Dark:ElementTheme.Light,TabFocusNavigation=KeyboardNavigationMode.Cycle,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
-        root.Children.Add(content);root.AddHandler(UIElement.KeyDownEvent,keyHandler,false);/* 设计改：视图处理过的 Esc（如启动器的「先清空输入」）不再收起 */
+        root.Children.Add(content);root.AddHandler(UIElement.KeyDownEvent,keyHandler,false);
         root.PointerPressed+=DragPressed;root.PointerMoved+=DragMoved;root.PointerReleased+=DragReleased;root.PointerCaptureLost+=DragCaptureLost;
-        island.Content=root;if(Environment.OSVersion.Version.Build>=18362)island.SystemBackdrop=new TransparentBackdrop();island.SiteBridge.Show();Layout(0,0);
+        Log("ctor: before island.Content=root");
+        island.Content=root;
+        Log("ctor: before SystemBackdrop");
+        if(Environment.OSVersion.Version.Build>=18362)island.SystemBackdrop=new TransparentBackdrop();
+        Log("ctor: before Show");
+        island.SiteBridge.Show();
+        Log("ctor: after SiteBridge.Show before Layout");
+        Layout(0,0);
+        Log("ctor: after Layout before GetWindowFromWindowId");
         childWindow=Microsoft.UI.Win32Interop.GetWindowFromWindowId(island.SiteBridge.WindowId);
-        Native.SetWindowSubclass(childWindow,childProc,1,0);   // 设置窗口：边框改大小；面板：不激活方式下点击不激活（059）
+        Log("ctor: before SetWindowSubclass");
+        Native.SetWindowSubclass(childWindow,childProc,1,0);
+        Log("ctor: after SetWindowSubclass before Measure/Arrange");
         root.Measure(new Windows.Foundation.Size(Width,Height));root.Arrange(new Windows.Foundation.Rect(0,0,Width,Height));
         parameters.Changed+=ParametersChanged;view.SizeRequested+=ViewSize;view.CloseRequested+=ViewClose;ParametersChanged(null,EventArgs.Empty);
+        Log("ctor: === DONE ===");
     }
     internal delegate int SetDwmAttribute(nint window,int attribute,ref int value,int size);
     internal static bool ConfigureDwm(int build,nint visual,nint input,SetDwmAttribute set)
@@ -144,6 +164,7 @@ public sealed partial class GlassPanel : IDisposable
     public event EventHandler? Hiding;
     public void Show(bool near=false,int px=0,int py=0,bool activate=true,bool passive=false)
     {
+        Log($"Show: enter Shown={Shown} near={near} px={px} py={py}");
         if(disposing)return;
         passive=passive&&interactive&&!settingsWindow&&!demo;
         if(passive)activate=false;
