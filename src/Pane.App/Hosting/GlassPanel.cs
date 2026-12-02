@@ -121,12 +121,18 @@ public sealed partial class GlassPanel : IDisposable
             island=new DesktopWindowXamlSource();
             Log("ctor: step9 island.Initialize");
             island.Initialize(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(Input));
-            Log("ctor: step10 island OK, root");
+            Log("ctor: step10 island OK");
             bool darkTheme=parameters.Dark;
             if(demo){var theme=Environment.GetEnvironmentVariable("PANE_THEME");if(theme is "Light" or "Dark")darkTheme=theme=="Dark";}
+            Log("ctor: step10b before new Grid");
             root=new Grid{Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent),RequestedTheme=darkTheme?ElementTheme.Dark:ElementTheme.Light,TabFocusNavigation=KeyboardNavigationMode.Cycle,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
-            root.Children.Add(content);root.AddHandler(UIElement.KeyDownEvent,keyHandler,false);
+            Log("ctor: step10c after Grid before Children.Add(content)");
+            root.Children.Add(content);
+            Log("ctor: step10d after Add before AddHandler");
+            root.AddHandler(UIElement.KeyDownEvent,keyHandler,false);
+            Log("ctor: step10e after AddHandler before PointerPressed");
             root.PointerPressed+=DragPressed;root.PointerMoved+=DragMoved;root.PointerReleased+=DragReleased;root.PointerCaptureLost+=DragCaptureLost;
+            Log("ctor: step10f after Pointer handlers before island.Content=root");
             Log("ctor: step11 island.Content=root");
             island.Content=root;
             Log("ctor: step12 SiteBridge.Show");
