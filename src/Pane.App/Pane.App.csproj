@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType><RootNamespace>Pane</RootNamespace><ApplicationIcon>Assets\pane.ico</ApplicationIcon>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
-    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PlatformTarget>x64</PlatformTarget>
     <UseWinUI>true</UseWinUI>
@@ -36,7 +36,6 @@
   </Target>
   <ItemGroup><Compile Include="../../tests/Pane.App.Probes/ScreenshotProbe.cs" Link="Diagnostics/ScreenshotProbe.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../tests/Pane.App.Probes/PanelKeysProbe.cs" Link="Diagnostics/PanelKeysProbe.cs" /></ItemGroup>
-  <ItemGroup><Compile Include="../../tests/Pane.App.Probes/RecentDrag178Probe.cs" Link="Diagnostics/RecentDrag178Probe.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../tests/Pane.App.Probes/WordsHotkeyProbe.cs" Link="Diagnostics/WordsHotkeyProbe.cs" /></ItemGroup>
   <Target Name="GenerateReleaseNotes" BeforeTargets="PrepareForBuild">
     <Exec Command="powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File &quot;$(MSBuildProjectDirectory)/../../scripts/release-notes.ps1&quot; -Source &quot;$(MSBuildProjectDirectory)/ReleaseNotes&quot; -Output &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)release-notes&quot; -Version &quot;$(Version)&quot;" />
