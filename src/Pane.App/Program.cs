@@ -22,6 +22,7 @@ internal static class Program
             };
             throw new InvalidOperationException("Pane crash self-test");
         }
+        Pane.Hosting.SetupCrashDiagnostics.Install(args);
         if (mode.IsPortable)
         {
             Environment.ExitCode = mode.CheckWritable(AppContext.BaseDirectory, folder => {
@@ -31,7 +32,6 @@ internal static class Program
             if (Environment.ExitCode != 0) return;
             if (args is ["--portable-probe"]) { RunApplication(); return; }
         }
-        else Pane.Hosting.SetupCrashDiagnostics.Install(args);
         Pane.Hosting.StartupDirectory.Initialize(args);
         if(!mode.IsPortable && Pane.Hosting.SetupEntry.TryRun(args,RunApplication))return;
         if(args.FirstOrDefault()=="--launcher-index") { Environment.ExitCode=Pane.Services.Launcher.IndexWorker.Run(args);return; }
