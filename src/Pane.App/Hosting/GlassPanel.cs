@@ -18,7 +18,23 @@ namespace Pane.Hosting;
 public sealed partial class GlassPanel : IDisposable
 {
     static readonly string LogFile=Path.Combine(Path.GetTempPath(),"pane-crash.log");
-    static void Log(string msg){try{File.AppendAllText(LogFile,$"[{DateTime.Now:HH:mm:ss.fff}] {msg}{Environment.NewLine}");}catch{}}
+    static readonly string LogFile2=Path.Combine(AppContext.BaseDirectory,"crash.log");
+    static StreamWriter? _logStream;
+    internal static void Log(string msg)
+    {
+        try
+        {
+            var line=$"[{DateTime.Now:HH:mm:ss.fff}] {msg}{Environment.NewLine}";
+            File.AppendAllText(LogFile,line);
+            try{File.AppendAllText(LogFile2,line);}catch{}
+            // P/Invoke direct write to be safe
+            try
+            {
+                if(_logStream==null){_logStream=new StreamWriter(LogFile,append:true,System.Text.Encoding.UTF8){AutoFlush=true};}
+                _logStream.WriteLine(line.TrimEnd());_logStream.Flush();
+            }catch{}
+        }catch{}
+    }
     readonly IPanelView view;
     internal IPanelView View=>view;
     readonly KeyEventHandler keyHandler;
