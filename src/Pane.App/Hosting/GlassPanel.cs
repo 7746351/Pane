@@ -76,7 +76,10 @@ public sealed partial class GlassPanel : IDisposable
     public GlassPanel(string name, UIElement content, IPanelView view, GlassParameters parameters, bool settingsWindow=false, bool interactive=true, Size? minSize=null)
     {
         try{Log($"=== NEW GLASSPANEL name={name} build={Environment.OSVersion.Version.Build} ===");}catch{}
-        this.view=view;this.parameters=parameters;this.settingsWindow=settingsWindow;
+        try{Log($"pre-assign: view={view?.GetType().Name} param={parameters?.GetType().Name}");}catch{}
+        try{this.view=view;Log("after this.view=view");}catch(Exception ex){Log("EX view: "+ex.Message);}
+        try{this.parameters=parameters;Log("after parameters");}catch(Exception ex){Log("EX params: "+ex.Message);}
+        try{this.settingsWindow=settingsWindow;Log("after settingsWindow");}catch(Exception ex){Log("EX sw: "+ex.Message);}
         try{Log("ctor: step1 fields assigned");}catch{}
         keyHandler=(_,e)=>{if(e.Key==Windows.System.VirtualKey.Escape&&EscapeHides){e.Handled=true;Hide();}};
         try{Log("ctor: step2 keyHandler");}catch{}
